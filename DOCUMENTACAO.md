@@ -117,7 +117,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 **40-4 Verificação.** Cerca de 60 s depois verifica-se o stream: evento `restart_ok` ou `restart_failed`.
 
-**40-5 Endereço de reinício.** Confirmado no Streamer 21.10: `GET /flussonic/api/stream_restart/{nome}` (responde 200 `true`). Para outras versões a central tenta os endereços de `restart_candidates` (`profiles.py`) em ordem, avançando só em 404/405, e lembra o que funcionou por servidor. O endereço usado aparece nos detalhes do evento de reinício.
+**40-5 Endereço de reinício.** Confirmado no Streamer 21.10 e no 23.01: `GET /flussonic/api/stream_restart/{nome}` (responde 200 `true`). No 23.01 o `POST /streamer/api/v3/streams/{nome}/restart` responde 404 (não existe). Para outras versões a central tenta os endereços de `restart_candidates` (`profiles.py`) em ordem, avançando só em 404/405, e lembra o que funcionou por servidor. O endereço usado aparece nos detalhes do evento de reinício.
 
 ---
 
@@ -171,7 +171,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 ## 90 — Problemas conhecidos
 
-- Só o endereço de reinício do Streamer 21.10 está confirmado em servidor real; os alternativos para versões novas (ex.: 23.01) são hipótese.
+- O endereço de reinício está confirmado em servidor real no 21.10 e no 23.01 (o mesmo `GET /flussonic/api/stream_restart/{nome}`); os alternativos para outras versões são hipótese.
 - Unidades de `ts_delay` e `bitrate` e os campos de estado em `stats` (ex.: `last_dts_at`, `inputs[].active`) não foram confirmados com um stream travado real; a detecção usa campos assumidos.
 - O campo `disabled` (stream desativado) é uma hipótese baseada na configuração do Flussonic; confirmar com o JSON real de um stream desativado.
 - Dockerfile e docker-compose nunca foram executados.

@@ -18,12 +18,19 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
 
+## [0.10.2] — 2026-11-21
+**O que:** confirmado em servidor real que o Streamer 23.01 reinicia stream por `GET /flussonic/api/stream_restart/{nome}` (200 `true`), o mesmo do 21.10; o `POST /streamer/api/v3/streams/{nome}/restart` dá 404 no 23.01. Perfil e documentação atualizados.
+**Por quê:** teste do Maicon com curl no servidor 23.01; a hipótese anterior estava errada. Nenhuma mudança de comportamento: o caminho que funciona já era o primeiro da lista.
+**Arquivos:** `app/adapters/profiles.py`, `DOCUMENTACAO.md`, `docs/DISCOVERY.md`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `curl -u USUARIO:SENHA http://IP/flussonic/api/stream_restart/NOME` responde `true`; `curl -I http://IP:8000/health` mostra `X-Greentek-Versao: 0.10.2`.
+**Commit:** a preencher na próxima entrada
+
 ## [0.10.1] — 2026-11-07
 **O que:** a atualização automática da Visão geral não faz mais a tela pular nem perder o foco: não redesenha quando nada mudou, mantém a rolagem e o foco quando muda, e espera enquanto há digitação ou diálogo aberto.
 **Por quê:** relato do Maicon: ao atualizar um dado a tela pulava e o foco mudava.
 **Arquivos:** `static/index.html`, `DOCUMENTACAO.md`, `app/version.py`, `CHANGELOG.md`.
 **Como testar:** abrir um servidor com vários streams, rolar para baixo e focar um botão; aguardar a atualização de 15 s (ou provocar uma mudança) e ver que a posição e o foco ficam; `curl -I http://IP:8000/health` mostra `X-Greentek-Versao: 0.10.1`.
-**Commit:** a preencher na próxima entrada
+**Commit:** 5cdf818
 
 ## [0.10.0] — 2026-11-07
 **O que:** dentro do servidor expansível da Visão geral: link "Abrir interface web" (protocolo://endereço:porta), botão "Editar servidor" e a caixa de reinício automático que liga/desliga ali mesmo.

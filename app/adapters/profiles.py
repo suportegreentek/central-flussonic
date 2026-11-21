@@ -17,8 +17,8 @@ PROFILES = {
         # Tentados em ordem; só passa ao próximo se o servidor responder 404/405 (endereço inexistente).
         # O que funcionou fica lembrado por servidor. Outras versões podem usar outro endereço.
         "restart_candidates": [
-            ("GET", "/flussonic/api/stream_restart/{name}"),            # [C] confirmado no Streamer 21.10 (200 "true")
-            ("POST", "/streamer/api/v3/streams/{name}/restart"),        # [H] versões mais novas; confirmar no 23.01
+            ("GET", "/flussonic/api/stream_restart/{name}"),            # [C] confirmado no Streamer 21.10 e no 23.01 (200 "true")
+            ("POST", "/streamer/api/v3/streams/{name}/restart"),        # [H] NÃO existe no 23.01 (404 em servidor real); só para versões ainda não vistas
             ("POST", "/flussonic/api/v3/streams/{name}/restart"),       # [H]
         ],
         "version_paths": ["/streamer/api/v3/config", "/streamer/api/v3/config/stats"],  # [C] existem; campo de versão [H]
