@@ -70,7 +70,8 @@ main{padding:16px}
 .aj .tile,.aj .tot{border-radius:0}
 .aj .lg{display:none} /* só a cor + número: o texto longo não cabe no bloco pequeno */
 .aj .totais{gap:4px;margin-bottom:4px}
-.aj .tot span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.aj .totais{display:flex} /* cada total com a largura do próprio texto, nada cortado; o que sobra é repartido */
+.aj .tot{flex:1 0 auto}
 .aj .tot{padding:2px 10px;display:flex;align-items:baseline;gap:.5em;white-space:nowrap}
 .aj .tot b{font-size:1.6em}
 .btn[aria-pressed=true]{background:#3D71D9;border-color:#3D71D9;color:#fff}
