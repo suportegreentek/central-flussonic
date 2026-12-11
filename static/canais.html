@@ -49,7 +49,7 @@ const TZ=(()=>{try{new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paul
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}return null};
 const MAXPAR=3; // quantas miniaturas a central busca ao mesmo tempo: poupa CT e CDN
-let cdns=[],cur=null,tiles=new Map(),ativos=0,gen=0;
+let cdns=[],cur=null,tiles=new Map(),emCiclo=false,proxCiclo=0,gen=0;
 const aviso=m=>{$('#aviso').hidden=!m;$('#aviso').textContent=m||''};
 async function get(p){const r=await fetch(location.origin+'/api'+p).catch(e=>{throw `Sem conexão com a central (${e&&e.message}).`});
  if(!r.ok){let m='';try{m=(await r.json()).error||''}catch{}throw m||`Erro ${r.status}`}return r}
@@ -74,9 +74,9 @@ async function lista(){const g=gen;let l;
  if(g!=gen)return;aviso('');const box=$('#conteudo');
  const nomes=new Set(l.map(x=>x.name)),rep=new Map();l.forEach(x=>rep.set(x.title,(rep.get(x.title)||0)+1));
  for(const [n,t] of tiles)if(!nomes.has(n)){t.el.remove();tiles.delete(n)}
- l.forEach((x,i)=>{let t=tiles.get(x.name);
+ l.forEach(x=>{let t=tiles.get(x.name);
   if(!t){const el=document.createElement('div');el.className='tile';el.innerHTML='<canvas width="16" height="9"></canvas><p class="falha">Carregando…</p><div class="leg"><b></b><span></span></div>';
-   t={el,c:el.querySelector('canvas'),f:el.querySelector('.falha'),prox:Date.now()+i*250,busy:false,nome:x.name};tiles.set(x.name,t)}
+   t={el,c:el.querySelector('canvas'),f:el.querySelector('.falha'),nome:x.name};tiles.set(x.name,t)}
   t.el.querySelector('b').textContent=x.title&&!(rep.get(x.title)>1)?x.title:x.name;t.el.querySelector('b').title=(x.title||'')+' ('+x.name+')';
   const s=t.el.querySelector('span'),bad=x.reasons.length;
   s.textContent=bad?'Problema':x.status=='running'?'●':(x.status||'?');s.className=bad?'ruim':(x.status=='running'?'ok':'cai');s.title=x.status||'';t.el.title=bad?x.reasons.join('; '):'';
@@ -90,15 +90,19 @@ async function lista(){const g=gen;let l;
 function quadro(u){return new Promise((ok,no)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;
  const w=setTimeout(()=>no('O vídeo da miniatura não carregou a tempo.'),8000);
  v.onloadeddata=()=>{clearTimeout(w);ok(v)};v.onerror=()=>{clearTimeout(w);no('Não foi possível ler o vídeo da miniatura.')};v.src=u;v.play().catch(()=>{})})}
-async function busca(t){const g=gen;t.busy=true;ativos++;let u=null;
+// Ciclo: busca TODAS as miniaturas (MAXPAR por vez), guarda os quadros em memória e só no fim pinta a tela inteira de uma vez.
+async function um(t,g){let u=null;
  try{const r=await get(`/cdns/${cur.id}/preview/${encodeURIComponent(t.nome)}`);u=URL.createObjectURL(await r.blob());const v=await quadro(u);
-  if(g==gen){const c=t.c;if(c.width!=v.videoWidth||c.height!=v.videoHeight){c.width=v.videoWidth;c.height=v.videoHeight}
-   c.getContext('2d').drawImage(v,0,0);t.f.hidden=true;t.el.classList.remove('off')}
-  v.removeAttribute('src');v.load()}
- catch(e){if(g==gen){t.f.textContent=String(e);t.f.hidden=false;t.el.classList.add('off')}} // mostra o motivo; o último quadro continua por baixo
- finally{if(u)URL.revokeObjectURL(u);ativos--;t.busy=false;t.prox=Date.now()+(+$('#seg').value)*1000}}
-setInterval(()=>{if(document.hidden||!cur)return;const agora=Date.now();
- for(const t of tiles.values()){if(ativos>=MAXPAR)break;if(!t.busy&&t.prox<=agora)busca(t)}},400);
+  const img=await createImageBitmap(v);v.removeAttribute('src');v.load();return{t,img}}
+ catch(e){return{t,erro:String(e)}}
+ finally{if(u)URL.revokeObjectURL(u)}}
+async function ciclo(){const g=gen,fila=[...tiles.values()],res=[];emCiclo=true;
+ try{await Promise.all(Array.from({length:Math.min(MAXPAR,fila.length)},async()=>{while(fila.length&&g==gen)res.push(await um(fila.shift(),g))}));
+  if(g==gen)res.forEach(({t,img,erro})=>{if(img){const c=t.c;if(c.width!=img.width||c.height!=img.height){c.width=img.width;c.height=img.height}
+   c.getContext('2d').drawImage(img,0,0);t.f.hidden=true;t.el.classList.remove('off')}
+   else{t.f.textContent=erro;t.f.hidden=false;t.el.classList.add('off')}}); // mostra o motivo; o último quadro continua por baixo
+ }finally{res.forEach(x=>x.img&&x.img.close());emCiclo=false;proxCiclo=Date.now()+(+$('#seg').value)*1000}}
+setInterval(()=>{if(!document.hidden&&cur&&tiles.size&&!emCiclo&&proxCiclo<=Date.now())ciclo()},400);
 setInterval(()=>{if(!document.hidden&&cur&&cur.auth_type!='none')lista()},60000);
 $('#cdn').onchange=trocar;$('#seg').onchange=()=>{mem('seg',$('#seg').value)};$('#tam').onchange=()=>{mem('tam',$('#tam').value);tam()};
 const fs=$('#fs');if(!document.documentElement.requestFullscreen)fs.hidden=true;fs.onclick=()=>document.documentElement.requestFullscreen().catch(()=>{});

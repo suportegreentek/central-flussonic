@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.17.3 | 2026-12-11 | Canais: todas as miniaturas atualizam juntas (busca em lote, tela pintada de uma vez) |
 | 0.17.2 | 2026-12-11 | Canais: "Ajustar à tela" preenche a janela; título repetido mostra o nome; estado em bolinha |
 | 0.17.1 | 2026-12-11 | Canais: sem piscar nem pular (canvas), quadros colados estilo DVR, opção "Ajustar à tela" |
 | 0.17.0 | 2026-12-11 | Tela Canais (`/canais`): mosaico de miniaturas ao vivo por CDN; liberado `preview.mp4` nos canais da main |
@@ -48,6 +49,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.17.3] — 2026-12-11
+**O que:** na tela Canais, as miniaturas deixam de atualizar uma a uma. A cada intervalo, a página busca todos os quadros (3 por vez, como antes), guarda cada um em memória (`ImageBitmap`) e só quando termina pinta todos os canvas de uma vez. Falha de um canal não segura os outros: mostra o motivo no quadro e mantém a imagem anterior. O próximo ciclo conta a partir do fim do anterior.
+**Por quê:** pedido do Maicon: "todas as miniaturas atualizem juntas; se for muita requisição, fazer o fetch separado e depois atualizar a tela toda de uma vez".
+**Arquivos:** `static/canais.html`, `app/version.py`, `CHANGELOG.md`, `DOCUMENTACAO.md`.
+**Como testar:** `/canais` com várias miniaturas: todas trocam no mesmo instante, sem escalonar.
+**Commit:** anterior `78e30c7`.
 
 ## [0.17.2] — 2026-12-11
 **O que:** "Ajustar à tela" agora ocupa a janela inteira (colunas e linhas escolhidas para a imagem 16:9 ficar a maior possível; sobra só barra preta). Canais com o mesmo título (ex.: DW-EN e DW-ES) mostram o nome técnico. Estado `running` vira uma bolinha verde; só o que foge disso aparece em texto.
