@@ -54,8 +54,14 @@ main{padding:16px}
 .aj .det b{font-size:1em}
 /* cor já diz online/problema: selo só no offline/desativado (e aí sem a linha de detalhe), senão o bloco estoura a altura */
 .aj .tile:not(.c-off):not(.c-dis) .badge,.aj .c-off .det,.aj .c-dis .det{display:none}
-.aj .totais{gap:8px;margin-bottom:8px}
-.aj .tot{padding:6px 12px;display:flex;align-items:baseline;gap:.5em}
+.aj .top{padding:4px 12px;gap:8px}
+.aj .brand i{height:22px}.aj .brand small{display:none}
+.aj .btn{min-height:32px;padding:2px 12px}
+.aj main{padding:6px}
+.aj .tile,.aj .tot{border-radius:0}
+.aj .lg{display:none} /* só a cor + número: o texto longo não cabe no bloco pequeno */
+.aj .totais{gap:4px;margin-bottom:4px}
+.aj .tot{padding:2px 10px;display:flex;align-items:baseline;gap:.5em}
 .aj .tot b{font-size:1.6em}
 .btn[aria-pressed=true]{background:#3D71D9;border-color:#3D71D9;color:#fff}
 .estado{padding:32px 16px;text-align:center;color:var(--text-2)}
@@ -86,9 +92,9 @@ function tile(s){
   const n=nprob(s),g=grupo(s);
   const [cls,est,det]=g==4?['c-dis','Desativado','Monitoramento desligado']
     :g==0?['c-off','Offline','Sem resposta do servidor']
-    :g==1?['c-prob','Com problema',`<b>${n}</b> de ${s.streams.length} streams com problema`]
+    :g==1?['c-prob','Com problema',`<b>${n}</b> de ${s.streams.length} streams<span class="lg"> com problema</span>`]
     :g==2?['c-wait','Aguardando coleta','—']
-    :['c-ok','Online',`${s.streams.length} streams, todos normais`];
+    :['c-ok','Online',`${s.streams.length} streams<span class="lg">, todos normais</span>`];
   const ni=g==3?nign(s):0; // só no verde: lembrete de canal ignorado
   const ign=ni?`<span class="ign" role="img" aria-label="${ni} canal(is) ignorado(s)" title="${ni} canal(is) ignorado(s)">!</span>`:'';
   return `<a class="tile ${cls}${ni?' t-ign':''}" href="/#srv=${s.id}" title="Abrir ${esc(s.name)} no painel completo">${ign}<span class="nome">${esc(s.name)}</span><span class="badge">${est}</span><span class="det">${det}</span></a>`;
@@ -130,7 +136,7 @@ function ajusta(){
   const g=$('.grade');if(!g)return;
   if(!aj){g.style.cssText='';return}
   scrollTo(0,0);
-  const n=g.children.length,gap=6,W=g.clientWidth,H=document.documentElement.clientHeight-g.getBoundingClientRect().top-16;
+  const n=g.children.length,gap=3,W=g.clientWidth,H=document.documentElement.clientHeight-g.getBoundingClientRect().top-6;
   let bc=1,best=-1;
   for(let c=1;c<=n;c++){const r=Math.ceil(n/c),s=Math.min((W-gap*(c-1))/c/2.2,(H-gap*(r-1))/r);if(s>best){best=s;bc=c}}
   const r=Math.ceil(n/bc),h=Math.floor((H-gap*(r-1))/r),w=(W-gap*(bc-1))/bc;

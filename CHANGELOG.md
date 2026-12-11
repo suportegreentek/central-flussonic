@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.4 | 2026-12-11 | Modo TV "Ajustar à tela": barra do topo compacta, cantos retos, espaço menor entre blocos |
 | 0.14.3 | 2026-12-11 | Modo TV "Ajustar à tela": bloco não corta mais selo e detalhe (letra medida contra o estouro) |
 | 0.14.2 | 2026-12-11 | Modo TV: botão "Ajustar à tela" (todos os hotéis sem rolar) e "!" amarelo no bloco verde com canal ignorado |
 | 0.14.1 | 2026-12-11 | Telas em navegador de TV: API pedida sem as credenciais do endereço, fuso com reserva, aviso com o erro real |
@@ -27,6 +28,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.4] — 2026-12-11
+**O que:** no "Ajustar à tela" a barra do topo fica de uma linha só (sem subtítulo, botões menores), blocos e totais com canto reto, espaço entre blocos de 6 para 3 px, e o texto do detalhe encurta ("1 de 23 streams", "23 streams"; a cor diz o resto) para não truncar.
+**Por quê:** pedido do Maicon: blocos maiores e mais legíveis na TV.
+**Arquivos:** `static/tv.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `/tv` na TV, "Ajustar à tela".
+**Commit:** anterior `d890329`.
 
 ## [0.14.3] — 2026-12-11
 **O que:** "Ajustar à tela" no navegador da TV (73 hotéis, 10 colunas × 8 linhas): o selo ONLINE aparecia cortado, a linha de detalhe sumia e nomes ficavam truncados. Agora o selo só aparece no offline/desativado, o totalizador fica em linha (sobra altura) e, depois de montar a grade, o script mede se algum bloco estoura e encolhe a letra de 0,5 em 0,5 px até caber.
