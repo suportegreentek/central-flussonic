@@ -54,7 +54,10 @@ main{padding:16px}
 .aj .det b{font-size:1em}
 /* cor já diz online/problema: selo só no offline/desativado (e aí sem a linha de detalhe), senão o bloco estoura a altura */
 .aj .tile:not(.c-off):not(.c-dis) .badge,.aj .c-off .det,.aj .c-dis .det{display:none}
-.aj .top{padding:4px 12px;gap:8px}
+.aj .top{display:none}
+.aj.menu .top{display:flex;position:fixed;top:0;left:0;right:0;z-index:5;padding:4px 44px 4px 12px;gap:8px}
+#seta{display:none}
+.aj #seta{display:block;position:fixed;top:0;right:0;z-index:6;width:32px;height:32px;padding:0;border:0;background:rgba(34,37,43,.55);color:var(--text);font-size:16px;cursor:pointer}
 .aj .brand i{height:22px}.aj .brand small{display:none}
 .aj .btn{min-height:32px;padding:2px 12px}
 .aj main{padding:6px}
@@ -66,7 +69,8 @@ main{padding:16px}
 .btn[aria-pressed=true]{background:#3D71D9;border-color:#3D71D9;color:#fff}
 .estado{padding:32px 16px;text-align:center;color:var(--text-2)}
 @keyframes pulsa{50%{filter:brightness(1.3)}}
-@media (prefers-reduced-motion:no-preference){.btn,.tile{transition:filter .15s}.tile.c-off{animation:pulsa 2s ease-in-out infinite}}
+@keyframes flash{0%,100%{filter:none}25%,60%{filter:brightness(1.7)}}
+@media (prefers-reduced-motion:no-preference){.btn,.tile{transition:filter .15s}.tile.c-off{animation:pulsa 1s ease-in-out infinite}.tile.pisca{animation:flash .9s ease-in-out}}
 </style></head><body>
 <header class="top">
 <div class="brand"><i aria-hidden="true"></i><div>Greentek<small>Painel TV · hotéis</small></div></div>
@@ -74,6 +78,7 @@ main{padding:16px}
 <button class="btn" id="aj" type="button" aria-pressed="false">Ajustar à tela</button><button class="btn" id="fs" type="button">Tela cheia</button>
 <a class="btn" href="/graficos">Gráficos</a><a class="btn" href="/">Painel completo</a>
 </header>
+<button id="seta" type="button" aria-label="Mostrar ou esconder a barra">▾</button>
 <main>
 <p class="aviso" id="aviso" role="alert" hidden></p>
 <div id="conteudo" aria-live="polite"><p class="estado">Carregando…</p></div>
@@ -92,12 +97,12 @@ function tile(s){
   const n=nprob(s),g=grupo(s);
   const [cls,est,det]=g==4?['c-dis','Desativado','Monitoramento desligado']
     :g==0?['c-off','Offline','Sem resposta do servidor']
-    :g==1?['c-prob','Com problema',`<b>${n}</b> de ${s.streams.length} streams<span class="lg"> com problema</span>`]
+    :g==1?['c-prob','Com problema',`<b>${n}</b><span class="lg"> de ${s.streams.length} streams</span> com problema`]
     :g==2?['c-wait','Aguardando coleta','—']
     :['c-ok','Online',`${s.streams.length} streams<span class="lg">, todos normais</span>`];
   const ni=g==3?nign(s):0; // só no verde: lembrete de canal ignorado
   const ign=ni?`<span class="ign" role="img" aria-label="${ni} canal(is) ignorado(s)" title="${ni} canal(is) ignorado(s)">!</span>`:'';
-  return `<a class="tile ${cls}${ni?' t-ign':''}" href="/#srv=${s.id}" title="Abrir ${esc(s.name)} no painel completo">${ign}<span class="nome">${esc(s.name)}</span><span class="badge">${est}</span><span class="det">${det}</span></a>`;
+  return `<a class="tile ${cls}${ni?' t-ign':''}"${g==1?` data-n="${n}"`:''} href="/#srv=${s.id}" title="Abrir ${esc(s.name)} no painel completo">${ign}<span class="nome">${esc(s.name)}</span><span class="badge">${est}</span><span class="det">${det}</span></a>`;
 }
 
 function desenha(d){
@@ -134,7 +139,7 @@ let aj=localStorage.getItem('tvajuste')=='1';
 function ajusta(){
   document.body.classList.toggle('aj',aj);$('#aj').setAttribute('aria-pressed',aj);
   const g=$('.grade');if(!g)return;
-  if(!aj){g.style.cssText='';return}
+  if(!aj){document.body.classList.remove('menu');g.style.cssText='';return}
   scrollTo(0,0);
   const n=g.children.length,gap=3,W=g.clientWidth,H=document.documentElement.clientHeight-g.getBoundingClientRect().top-6;
   let bc=1,best=-1;
@@ -148,6 +153,9 @@ function ajusta(){
 }
 $('#aj').onclick=()=>{aj=!aj;localStorage.setItem('tvajuste',aj?'1':'0');ajusta()};
 let rzt;addEventListener('resize',()=>{clearTimeout(rzt);rzt=setTimeout(ajusta,150)});
+$('#seta').onclick=()=>{const m=document.body.classList.toggle('menu');$('#seta').textContent=m?'▴':'▾'};
+// laranja pisca n vezes por minuto (n = streams com problema, máx 60), nos segundos k*60/n; vermelho pulsa 1x/s por CSS
+setInterval(()=>{const t=new Date().getSeconds();document.querySelectorAll('.tile[data-n]').forEach(e=>{const n=Math.min(60,+e.dataset.n);if(Math.floor(Math.ceil(t*n/60)*60/n)==t){e.classList.add('pisca');setTimeout(()=>e.classList.remove('pisca'),900)}})},1000);
 ajusta();
 const fsBtn=$('#fs');
 if(!document.documentElement.requestFullscreen)fsBtn.hidden=true;
