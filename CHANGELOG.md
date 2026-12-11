@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.19 | 2026-12-11 | Modo TV: barra de contagem desliza fluida (transição CSS) |
 | 0.14.18 | 2026-12-11 | Modo TV: bloco do relógio claro e barra escura (invertido) |
 | 0.14.17 | 2026-12-11 | Modo TV: "tic" sonoro quando um hotel fica offline; botão Som |
 | 0.14.16 | 2026-12-11 | Modo TV ajustado: totais com largura do texto, sem cortar "check" e "streams com problema" |
@@ -42,6 +43,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.19] — 2026-12-11
+**O que:** a barra até a próxima busca anda por uma transição CSS linear (`transform: scaleX`) até zero, recomeçando a cada busca, em vez de saltar a cada 250 ms.
+**Por quê:** pedido do Maicon: travadinhas.
+**Arquivos:** `static/tv.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `/tv`: a barra desliza sem saltos e volta cheia a cada busca.
+**Commit:** anterior `3b14165`.
 
 ## [0.14.18] — 2026-12-11
 **O que:** bloco do relógio com fundo claro e texto escuro; a barra de contagem fica escura sobre trilho cinza (antes: bloco cinza escuro e barra branca).
