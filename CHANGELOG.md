@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.18.1 | 2026-12-11 | Canais: barra e seletores escondidos no "Ajustar à tela" (faixa fina com a CDN e botão de expandir); falha de decodificação refeita em fila |
 | 0.18.0 | 2026-12-11 | CDNs: campo próprio "Token das miniaturas" (separado da senha), enviado em ?token= no preview.mp4 |
 | 0.17.5 | 2026-12-11 | Canais: fusão suave (600 ms) entre o quadro antigo e o novo |
 | 0.17.4 | 2026-12-11 | Canais: corrige erro createImageBitmap (quadro guardado em canvas) |
@@ -52,6 +53,18 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.18.1] — 2026-12-11
+
+**O que:** em `/canais`, no tamanho "Ajustar à tela" a barra superior e os seletores ficam escondidos, como no Modo TV. Sobra uma faixa fina no topo com o nome da CDN e o botão ▾ para expandir. Quando o vídeo da miniatura falha ao decodificar (TV), o canal é refeito um por vez no fim do ciclo e a mensagem mostra o código do erro do navegador.
+
+**Por quê:** na TV alguns canais mostravam "Não foi possível ler o vídeo da miniatura" (hipótese [H]: poucos decodificadores de vídeo na TV com 3 buscas ao mesmo tempo) e a barra tirava espaço da grade.
+
+**Arquivos:** `static/canais.html`, `CHANGELOG.md`, `app/version.py`.
+
+**Como testar:** abrir `/canais` (padrão "Ajustar à tela"): só a faixa aparece. ▾ abre a barra, ▴ fecha. Escolher outro tamanho mostra a barra sempre.
+
+**Commit:** 0.18.1
 
 ## [0.18.0] — 2026-12-11
 

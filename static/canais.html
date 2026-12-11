@@ -34,8 +34,16 @@ main{padding:0}
 .leg b{color:#fff;font-weight:500;text-shadow:0 1px 2px #000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .leg span{white-space:nowrap;flex:none}
 .ok{color:#73BF69}.ruim{color:#FF9830}.cai{color:#F2495C}
+/* Ajustar à tela (padrão): barra e seletores escondidos, como no Modo TV; sobra uma faixa fina com a CDN e o botão de expandir. */
+#faixa{display:none}
+.aj #faixa{display:flex;align-items:center;gap:8px;position:fixed;top:0;left:0;right:0;z-index:6;height:22px;padding:0 10px;border:0;background:rgba(24,27,31,.78);color:var(--text);font:inherit;font-size:.75em;cursor:pointer;text-align:left}
+.aj #faixa b{font-weight:500;color:var(--strong)}.aj #faixa i{margin-left:auto;font-style:normal;font-size:1.2em}
+.aj.menu #faixa{left:auto;width:28px;height:28px;padding:0;justify-content:center;background:rgba(34,37,43,.55)}.aj.menu #faixa span{display:none}.aj.menu #faixa i{margin:0}
+.aj:not(.menu) .top,.aj:not(.menu) .ctl{display:none}
+.aj.menu .top{padding-right:44px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
+<button id="faixa" type="button" aria-label="Mostrar ou esconder a barra"><span>CDN <b id="fcdn"></b></span><i>▾</i></button>
 <header class="top"><div class="brand"><i aria-hidden="true"></i><div>Greentek<small>Canais das CDNs</small></div></div>
 <span class="mut mono" id="stamp"></span><span class="mut mono">v{{VERSAO}}</span>
 <button class="btn" id="fs" type="button">Tela cheia</button><a class="btn" href="/tv">Modo TV</a><a class="btn" href="/graficos">Gráficos</a><a class="btn" href="/">Painel completo</a></header>
@@ -57,16 +65,16 @@ async function iniciar(){try{cdns=await (await get('/cdns')).json()}catch(e){avi
  if(!cdns.length){$('#conteudo').innerHTML='<p class="estado">Nenhuma CDN cadastrada. Cadastre em Painel completo → CDNs.</p>';return}
  $('#cdn').innerHTML=cdns.map(c=>`<option value="${c.id}">${esc(c.name)}${c.status=='offline'?' (offline)':''}</option>`).join('');
  const salvo=+mem('cdn'),ini=cdns.find(c=>c.id==salvo)||cdns.find(c=>c.auth_type!='none')||cdns[0];$('#cdn').value=ini.id;
- $('#seg').value=mem('seg')||'10';$('#tam').value=mem('tam')||'fit';trocar()}
+ $('#seg').value=mem('seg')||'10';$('#tam').value=mem('tam')||'fit';tam();trocar()}
 // "Ajustar": a grade ocupa a janela inteira, sem rolar. Escolhe o nº de colunas em que a imagem 16:9 fica maior dentro de cada célula.
-function tam(){const g=$('#conteudo'),v=$('#tam').value;g.classList.toggle('auto',v!='fit');g.classList.toggle('fit',v=='fit');
+function tam(){const g=$('#conteudo'),v=$('#tam').value;document.body.classList.toggle('aj',v=='fit');if(v!='fit')document.body.classList.remove('menu');g.classList.toggle('auto',v!='fit');g.classList.toggle('fit',v=='fit');
  if(v!='fit'){g.style.setProperty('--min',v+'px');g.style.removeProperty('--cols');return}
  const top=g.getBoundingClientRect().top+scrollY;g.style.setProperty('--topo',top+'px');
  const n=tiles.size||1,W=g.clientWidth||innerWidth,H=innerHeight-top-2;let c=1,melhor=0;
  for(let k=1;k<=n;k++){const e=Math.min(W/k/16,H/Math.ceil(n/k)/9);if(e>melhor){melhor=e;c=k}}
  g.style.setProperty('--cols',c);g.style.setProperty('--rows',Math.ceil(n/c))}
 addEventListener('resize',tam);
-async function trocar(){cur=cdns.find(c=>c.id==$('#cdn').value);mem('cdn',cur.id);gen++;tiles.clear();$('#conteudo').innerHTML='';aviso('');$('#resumo').textContent='';
+async function trocar(){cur=cdns.find(c=>c.id==$('#cdn').value);mem('cdn',cur.id);$('#fcdn').textContent=cur.name;gen++;tiles.clear();$('#conteudo').innerHTML='';aviso('');$('#resumo').textContent='';
  if(cur.auth_type=='none'){$('#conteudo').innerHTML='<p class="estado">Esta CDN não tem usuário e senha cadastrados, então a central não sabe a lista de canais. Edite a CDN em Painel completo → CDNs.</p>';return}
  await lista()}
 async function lista(){const g=gen;let l;
@@ -88,16 +96,18 @@ async function lista(){const g=gen;let l;
  $('#stamp').textContent=new Date().toLocaleTimeString('pt-BR',{timeZone:TZ})}
 // Decodifica o MP4 (1 quadro) num <video> fora da tela e pinta no canvas do quadro: o quadro antigo fica visível até o novo estar pronto (sem piscar).
 function quadro(u){return new Promise((ok,no)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;
- const w=setTimeout(()=>no('O vídeo da miniatura não carregou a tempo.'),8000);
- v.onloadeddata=()=>{clearTimeout(w);ok(v)};v.onerror=()=>{clearTimeout(w);no('Não foi possível ler o vídeo da miniatura.')};v.src=u;v.play().catch(()=>{})})}
+ const w=setTimeout(()=>{v.removeAttribute('src');v.load();no('O vídeo da miniatura não carregou a tempo.')},8000);
+ v.onloadeddata=()=>{clearTimeout(w);ok(v)};v.onerror=()=>{clearTimeout(w);const c=v.error&&v.error.code;v.removeAttribute('src');v.load();no(`Não foi possível ler o vídeo da miniatura${c?' (erro '+c+')':''}.`)};v.src=u;v.play().catch(()=>{})})}
 // Ciclo: busca TODAS as miniaturas (MAXPAR por vez), guarda os quadros em memória e só no fim pinta a tela inteira de uma vez.
 async function um(t,g){let u=null;
  try{const r=await get(`/cdns/${cur.id}/preview/${encodeURIComponent(t.nome)}`);u=URL.createObjectURL(await r.blob());const v=await quadro(u);
   const img=document.createElement('canvas');img.width=v.videoWidth;img.height=v.videoHeight;img.getContext('2d').drawImage(v,0,0);v.removeAttribute('src');v.load();return{t,img}}
- catch(e){return{t,erro:String(e)}}
+ catch(e){return{t,erro:String(e),dec:/vídeo da miniatura/.test(e)}}
  finally{if(u)URL.revokeObjectURL(u)}}
 async function ciclo(){const g=gen,fila=[...tiles.values()],res=[];emCiclo=true;
  try{await Promise.all(Array.from({length:Math.min(MAXPAR,fila.length)},async()=>{while(fila.length&&g==gen)res.push(await um(fila.shift(),g))}));
+  // TV tem poucos decodificadores: o que falhou ao decodificar é refeito um por vez, com os decodificadores livres
+  for(let i=0;i<res.length&&g==gen;i++)if(res[i].dec){const n=await um(res[i].t,g);if(n.img||!n.dec)res[i]=n;else res[i].erro=n.erro}
   if(g==gen)res.forEach(({t,img,erro})=>{if(img){const c=t.c,fade=t.ok&&!REDUZ.matches;
    if(fade){t.a.width=c.width;t.a.height=c.height;t.a.getContext('2d').drawImage(c,0,0)} // quadro antigo fica embaixo
    if(c.width!=img.width||c.height!=img.height){c.width=img.width;c.height=img.height}
@@ -107,6 +117,7 @@ async function ciclo(){const g=gen,fila=[...tiles.values()],res=[];emCiclo=true;
 setInterval(()=>{if(!document.hidden&&cur&&tiles.size&&!emCiclo&&proxCiclo<=Date.now())ciclo()},400);
 setInterval(()=>{if(!document.hidden&&cur&&cur.auth_type!='none')lista()},60000);
 $('#cdn').onchange=trocar;$('#seg').onchange=()=>{mem('seg',$('#seg').value)};$('#tam').onchange=()=>{mem('tam',$('#tam').value);tam()};
+$('#faixa').onclick=()=>{document.body.classList.toggle('menu');$('#faixa i').textContent=document.body.classList.contains('menu')?'▴':'▾';setTimeout(tam,0)};
 const fs=$('#fs');if(!document.documentElement.requestFullscreen)fs.hidden=true;fs.onclick=()=>document.documentElement.requestFullscreen().catch(()=>{});
 iniciar();
 </script></body></html>
