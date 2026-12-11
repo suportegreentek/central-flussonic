@@ -4,7 +4,9 @@ Fonte: manual oficial FMS (fms_en.pdf, © 2025, seção 2.3.3 API) — descreve 
 não 21.10/23.01. Ver docs/DISCOVERY.md para o que está confirmado e o que falta.
 [C] = confirmado no manual   [H] = hipótese, confirmar com tools/discover.py (lê /streamer/api/v3/schema)
 """
-AUTO_ORDER = ["v3", "legacy"]
+# [C] Testado em campo (Trianon 21.10 e Verano 23.01): /flussonic/api/media dá 404 nos dois; o v3 responde nos dois.
+# O perfil "legacy" continua escolhível à mão, mas o modo automático não cai mais nele.
+AUTO_ORDER = ["v3"]
 
 PROFILES = {
     "v3": {
@@ -28,8 +30,8 @@ PROFILES = {
         "lag_keys": [("ts_delay", 1000.0), ("delay", 1000.0), ("lag_ms", 1000.0)],
         "opened_at_keys": ["opened_at", "start_running_at"],  # [C] epoch em ms
     },
-    # [H] 21.10: o manual atual não cobre. Pode ter v3 parcial (v3 de streams citada a partir da 21.11)
-    # ou só a API antiga /flussonic/api. Tudo aqui é hipótese até rodar tools/discover.py num 21.10.
+    # [C] 21.10: a v3 de streams existe e funciona (lista 200). Este perfil antigo não respondeu em nenhum servidor
+    # testado (404). Fica só por compatibilidade; o resto é hipótese.
     "legacy": {
         "list_path": "/flussonic/api/media",
         "list_key": "streams",

@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.11.0 | 2026-12-11 | API degradada (lista 5xx) não vira servidor offline; fonte com erro é problema; perfil legacy fora do automático; pasta aprendizado/ |
 | 0.6.0 | 2026-11-07 | Ignorar stream com problema conhecido (sem contagem, alerta ou reinício) |
 | 0.5.0 | 2026-11-07 | Visão geral com servidores recolhidos e contador de problemas |
 | 0.4.0 | 2026-11-07 | Importação de hotéis por CSV; campo Hotel removido (nome = hotel) |
@@ -17,6 +18,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.11.0] — 2026-12-11
+**O que:** (1) se a lista de streams da API v3 responde 5xx, o servidor continua online e a central lê canal por canal (evento `api_degraded`/`api_recovered`); (2) `stats.source_error` preenchido passa a ser motivo de problema; (3) modo automático não tenta mais o perfil `legacy`; (4) entra a pasta `aprendizado/` (conceitos, comandos, logs e casos Trianon/Verano).
+**Por quê:** no Trianon 21.10 a legenda `scte27` do HBO fazia a lista dar 500 e o servidor parecia offline; no Verano o HBO oscilava e a central não via, pois o stream estava `alive`. `/flussonic/api/media` deu 404 nos dois servidores.
+**Arquivos:** `app/adapters/base.py`, `app/adapters/profiles.py`, `app/monitor.py`, `tests/test_monitor.py`, `DOCUMENTACAO.md`, `aprendizado/`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `pytest -q` (34 passam). Em campo: num servidor cuja lista dá 500, o servidor aparece online com aviso "API degradada" e os canais continuam sendo lidos.
+**Commit:** anterior `801bcac`.
 
 ## [0.10.2] — 2026-11-21
 **O que:** confirmado em servidor real que o Streamer 23.01 reinicia stream por `GET /flussonic/api/stream_restart/{nome}` (200 `true`), o mesmo do 21.10; o `POST /streamer/api/v3/streams/{nome}/restart` dá 404 no 23.01. Perfil e documentação atualizados.

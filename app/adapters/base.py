@@ -34,6 +34,7 @@ class NormStream:
     alive: Optional[bool] = None
     raw: dict = field(default_factory=dict)
     title: Optional[str] = None   # nome amigável configurado no servidor (campo "title")
+    source_error: Optional[str] = None  # [C] stats.source_error (ex.: 'timeout'): a fonte está caindo/reconectando
     disabled: bool = False        # stream desativado de propósito no servidor (campo "disabled"): não é problema
 
 
@@ -78,7 +79,8 @@ def normalize(raw: dict, prof: dict, now: Optional[float] = None) -> NormStream:
     return NormStream(name=name, status=str(status).lower() if status is not None else None, disabled=disabled,
                       bitrate=float(bitrate) if isinstance(bitrate, (int, float)) else None,
                       lag_s=lag, uptime_s=uptime, static=static if isinstance(static, bool) else None, alive=alive, raw=raw,
-                      title=raw["title"].strip() or None if isinstance(raw.get("title"), str) else None)
+                      title=raw["title"].strip() or None if isinstance(raw.get("title"), str) else None,
+                      source_error=str(stats["source_error"]) if stats.get("source_error") else None)
 
 
 class Adapter:
@@ -182,7 +184,9 @@ class Adapter:
 
 
 async def build_for_server(server: dict, creds: dict, timeout: float, client=None) -> Adapter:
-    """Escolhe o perfil. 'auto' tenta v3 e cai para legacy se a lista falhar."""
+    """Escolhe o perfil. 'auto' usa o perfil de AUTO_ORDER (hoje só v3).
+    Se a lista responde erro 5xx, a API existe mas está com defeito: devolve o adaptador mesmo assim,
+    para o monitor consultar canal por canal em vez de marcar o servidor como offline."""
     choice = server.get("adapter") or "auto"
     order = [choice] if choice != "auto" else list(profiles.AUTO_ORDER)
     last = None
@@ -194,6 +198,8 @@ async def build_for_server(server: dict, creds: dict, timeout: float, client=Non
             await a.list_streams()
             return a
         except AdapterError as e:
+            if e.status and e.status >= 500:
+                return a
             last = e
             await a.close()
             if "autenticação" in str(e) or "Timeout" in str(e) or "Connect" in str(e):

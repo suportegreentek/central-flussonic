@@ -91,7 +91,13 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 **30-2 Critérios de problema.** Estado indicando erro, bitrate zero ou ausente, ou atraso acima do limite configurado.
 
+**30-2a Fonte com erro.** Se `stats.source_error` vem preenchido (ex.: `timeout`, visto no HBO do Verano quando a fonte oscilava), o stream é problema mesmo com `alive=true`. Motivo: `fonte com erro: <valor>`. `[C]` campo visto em servidor 23.01 real.
+
+**30-2b Canal sem fonte.** `alive=false` e bitrate zero já contam como problema, passam pela persistência e pelo reinício automático (30-3).
+
 **30-3 Persistência.** O alerta só sai após N verificações seguidas com problema (padrão 3).
+
+**30-7 API degradada.** Se a lista de streams responde HTTP 5xx, o servidor fica `online` com `last_error` começando por "API degradada" e a central lê cada canal já conhecido por `/streamer/api/v3/streams/{nome}` (5 por vez). Canais que também falham ficam listados no aviso e não somem da lista. Gera um evento `api_degraded` (aviso, uma vez) e `api_recovered` quando volta. `[C]` Caso real: Trianon 21.10, legenda `scte27` do HBO faz a lista dar 500 (ver `aprendizado/casos/CASO-001-trianon-admin-offline.md`).
 
 **30-5 Título do stream.** O campo `title` configurado em cada stream no servidor é lido na coleta e gravado junto ao stream. Eventos, evidências e notificações guardam o título vigente no momento (o histórico não muda se o título for alterado depois). Streams sem título aparecem só com o ID. Eventos anteriores à 0.3.0 não têm título.
 
@@ -151,7 +157,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 ## 70 — API e adaptadores por versão
 
-**70-1 Perfis** (`adapters/profiles.py`): `v3` (`/streamer/api/v3/streams`, paginação por cursor) e `legacy` (`/flussonic/api/media`). Modo automático testa `v3` e cai para `legacy`.
+**70-1 Perfis** (`adapters/profiles.py`): `v3` (`/streamer/api/v3/streams`, paginação por cursor) e `legacy` (`/flussonic/api/media`). Modo automático usa só `v3` (o `legacy` deu 404 no 21.10 e no 23.01; continua escolhível à mão). Se a lista da v3 responde erro 5xx, o servidor **não** é marcado offline: ver 30-7.
 
 **70-2 Marcação.** Cada item do perfil é marcado `[C]` (confirmado) ou `[H]` (hipótese). Descoberta por servidor: `tools/discover.py` (somente leitura). Resultados em `docs/DISCOVERY.md`.
 
@@ -161,7 +167,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 ## 80 — Testes e simulação
 
-**80-1 Testes automáticos.** `.venv/bin/python -m pytest -q` (21 testes: detecção, persistência, limites, reinício por versão, mascaramento, criptografia, versão visível).
+**80-1 Testes automáticos.** `.venv/bin/python -m pytest -q` (34 testes: detecção, persistência, limites, reinício por versão, mascaramento, criptografia, versão visível).
 
 **80-1a Isolamento.** `tests/conftest.py` manda o banco e a chave de criptografia dos testes para uma pasta temporária, apagada ao final. Os testes **nunca** tocam em `data/` (o banco de verdade); há um teste que garante isso. Antes da 0.6.0 não era assim: rodar `pytest` dentro de `/opt/central-flussonic` usava o banco real e podia apagar servidores cadastrados.
 
@@ -170,6 +176,13 @@ Versão atual: ver `app/version.py` (capítulo 05).
 ---
 
 ## 90 — Problemas conhecidos
+
+- API degradada (30-7) só lê canais que a central já conhecia; num servidor novo com a lista quebrando, nenhum canal aparece até a lista voltar.
+- `stats.source_error` pode reiniciar stream automaticamente quando a fonte do fornecedor oscila; reinício não resolve problema de fonte. Se incomodar, usar "Ignorar" no canal ou desligar o reinício automático do servidor.
+
+### Material de aprendizado
+
+A pasta `aprendizado/` explica o Flussonic e os casos de diagnóstico (Trianon, Verano). Começar por `aprendizado/00-COMO-USAR.md`. Nela não entra senha nem token.
 
 - O endereço de reinício está confirmado em servidor real no 21.10 e no 23.01 (o mesmo `GET /flussonic/api/stream_restart/{nome}`); os alternativos para outras versões são hipótese.
 - Unidades de `ts_delay` e `bitrate` e os campos de estado em `stats` (ex.: `last_dts_at`, `inputs[].active`) não foram confirmados com um stream travado real; a detecção usa campos assumidos.

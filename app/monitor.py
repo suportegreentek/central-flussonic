@@ -2,7 +2,7 @@
 import asyncio, json, logging, re
 from datetime import timedelta
 from . import db as dbm
-from .adapters.base import AdapterError, build_for_server
+from .adapters.base import AdapterError, build_for_server, normalize
 from .crypto import decrypt_obj
 from .notify import NOTIFY_ALSO
 
@@ -19,6 +19,8 @@ def evaluate(ns, delay_threshold_s):
         reasons.append(f"status={ns.status}")
     elif ns.alive is False:
         reasons.append("alive=false")
+    if getattr(ns, "source_error", None):  # [C] fonte oscilando (ex.: Verano/HBO): a API marca stats.source_error
+        reasons.append(f"fonte com erro: {ns.source_error}")
     # Streams sob demanda (static=False) legitimamente ficam sem bitrate.
     if ns.static is not False and (ns.bitrate is None or ns.bitrate == 0):
         reasons.append("bitrate zero/ausente")
@@ -105,7 +107,18 @@ class Monitor:
         adapter = None
         try:
             adapter = await self.factory(s, st["request_timeout_s"])
-            streams = await adapter.list_streams()
+            degraded, unreadable = None, []
+            try:
+                streams = await adapter.list_streams()
+            except AdapterError as e:
+                if not (e.status and e.status >= 500):
+                    raise
+                # A API respondeu, mas a lista falha (ex.: Streamer 21.10 com legenda scte27 -> HTTP 500).
+                # Não é servidor offline: consulta canal por canal os nomes já conhecidos.
+                streams, unreadable = await self._per_stream(s, adapter)
+                degraded = f"API degradada: {e} na lista de streams; lidos canal a canal"
+                if unreadable:
+                    degraded += f"; ilegíveis: {', '.join(unreadable)}"
         except AdapterError as e:
             await self._mark_offline(s, str(e))
             if adapter:
@@ -121,11 +134,16 @@ class Monitor:
                     version = await adapter.detect_version()
                 except Exception:
                     version = None
-            self.db.x("UPDATE servers SET status='online', last_error=NULL, last_seen=?, last_poll=?, adapter_used=?, "
-                      "version=COALESCE(?,version) WHERE id=?", (nowi, nowi, adapter.profile, version, s["id"]))
+            before = self.db.one("SELECT last_error FROM servers WHERE id=?", (s["id"],))["last_error"] or ""
+            self.db.x("UPDATE servers SET status='online', last_error=?, last_seen=?, last_poll=?, adapter_used=?, "
+                      "version=COALESCE(?,version) WHERE id=?", (degraded, nowi, nowi, adapter.profile, version, s["id"]))
+            if degraded and not before.startswith("API degradada"):
+                await self.emit("warning", "api_degraded", degraded, s)
+            elif not degraded and before.startswith("API degradada"):
+                await self.emit("info", "api_recovered", "A lista de streams da API voltou a funcionar", s)
             if prev == "offline":
                 await self.emit("info", "server_online", "Servidor voltou a responder", s)
-            seen = set()
+            seen = set(unreadable) if degraded else set()
             for ns in streams:
                 seen.add(ns.name)
                 await self.process_stream(s, ns, adapter, st)
@@ -136,6 +154,20 @@ class Monitor:
                 self.db.x("UPDATE streams SET present=0 WHERE server_id=?", (s["id"],))
         finally:
             await adapter.close()
+
+    async def _per_stream(self, s, adapter):
+        """Lê cada canal já conhecido pelo endereço individual. Devolve (lidos, nomes que falharam)."""
+        names = [r["name"] for r in self.db.q("SELECT name FROM streams WHERE server_id=? AND present=1", (s["id"],))]
+        sem = asyncio.Semaphore(5)
+
+        async def one(n):
+            async with sem:
+                try:
+                    return normalize(await adapter.get_stream_raw(n), adapter.prof)
+                except (AdapterError, ValueError):
+                    return n
+        res = await asyncio.gather(*(one(n) for n in names))
+        return [r for r in res if not isinstance(r, str)], [r for r in res if isinstance(r, str)]
 
     # por stream ------------------------------------------------------------
     async def process_stream(self, s, ns, adapter, st):

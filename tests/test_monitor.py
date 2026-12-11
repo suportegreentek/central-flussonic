@@ -540,3 +540,40 @@ def test_stream_desativado_nao_e_problema():
     db.x("UPDATE streams SET alerted=1")
     run(m.poll_all())
     assert db.q("SELECT kind FROM events WHERE kind='recovered'") == []
+
+
+def test_lista_com_erro_500_le_canal_a_canal_e_nao_marca_offline():
+    class Degradado(FakeAdapter):
+        prof = PROFILES["v3"]
+        async def list_streams(self): raise AdapterError("HTTP 500 em /streamer/api/v3/streams", status=500)
+        async def get_stream_raw(self, n):
+            if n == "ruim": raise AdapterError("HTTP 500", status=500)
+            return {"name": n, "stats": {"alive": True, "bitrate": 2500}}
+    a = Degradado([])
+    db, mon, clk = setup(a)
+    db.x("INSERT INTO streams(server_id,name,present) VALUES(1,'bom',1),(1,'ruim',1)")
+    run(mon.poll_all())
+    srv = db.one("SELECT status,last_error FROM servers WHERE id=1")
+    assert srv["status"] == "online" and srv["last_error"].startswith("API degradada") and "ruim" in srv["last_error"]
+    assert db.one("SELECT present FROM streams WHERE name='ruim'")["present"] == 1  # ilegível não some da lista
+    assert db.one("SELECT problem FROM streams WHERE name='bom'")["problem"] == 0
+    run(mon.poll_all())  # segunda rodada não repete o alerta
+    assert len(db.q("SELECT 1 FROM events WHERE kind='api_degraded'")) == 1
+
+
+def test_auto_nao_cai_para_legacy_e_aceita_v3_com_500():
+    from app.adapters.base import build_for_server
+    import httpx
+    def h(req): return httpx.Response(500, text="erro")
+    async def go():
+        c = httpx.AsyncClient(transport=httpx.MockTransport(h))
+        a = await build_for_server({"base_url": "http://x", "auth_type": "none", "verify_tls": 1, "adapter": "auto"}, {}, 5, c)
+        return a.profile
+    assert run(go()) == "v3"
+
+
+def test_fonte_com_erro_e_problema_mesmo_com_stream_vivo():
+    n = normalize({"name": "hbo", "stats": {"alive": True, "bitrate": 2981, "source_error": "timeout"}}, PROFILES["v3"])
+    assert n.source_error == "timeout"
+    assert evaluate(n, 60) == ["fonte com erro: timeout"]
+    assert evaluate(normalize({"name": "x", "stats": {"alive": True, "bitrate": 2000}}, PROFILES["v3"]), 60) == []
