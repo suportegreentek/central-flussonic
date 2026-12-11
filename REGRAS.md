@@ -8,6 +8,8 @@
 6. **Relatar com honestidade.** Teste que falhou é dito com a saída do erro. Passo que não foi feito é dito.
 7. **Ações difíceis de desfazer ou que afetam servidores em produção** (apagar, sobrescrever, reiniciar serviço, alterar configuração do Flussonic) pedem confirmação antes.
 8. **O Maicon está começando em git.** Explicar passos de git de forma simples, sem jargão.
+9. **Produção só com "sim" explícito, dado antes.** Sincronizar o CT da central (puxar versão nova e reiniciar o serviço), reiniciar serviço ou alterar configuração de servidor Flussonic pedem um "sim" do Maicon a essa ação, na mesma conversa. Pergunta feita e resposta sobre outro assunto não vale. Ordem direta do Maicon ("muda o X no servidor") já é o "sim" daquela ação, e só dela. Antes: backup do que será alterado. Depois: dizer o que foi feito e como desfazer.
+10. **Marcar a origem de todo fato de plataforma.** `[C]` = confirmado na documentação oficial (citar a página). `[Campo]` = visto em servidor real, fora da documentação. `[H]` = hipótese. Campo visto só em servidor real nunca vira `[C]`. Vale no código (comentários), na DOCUMENTACAO e em `aprendizado/`.
 
 # PARTE 2 — Versionamento e documentação
 

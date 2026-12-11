@@ -25,7 +25,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 **05-2 Pontos onde a versão aparece** (atualizar todos juntos):
 1. Cabeçalho HTTP `X-Greentek-Versao` (todas as respostas).
-2. Rodapé da interface (`static/index.html`, marcador `{{VERSAO}}` substituído em `main.py`).
+2. Topo da interface (ao lado do carimbo de hora, sempre visível) e rodapé da interface (`static/index.html`, marcador `{{VERSAO}}` substituído em `main.py`).
 3. `GET /health` (campo `versao`).
 4. Título da documentação da API do FastAPI.
 5. `CHANGELOG.md` (tabela de versões).

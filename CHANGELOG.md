@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.11.3 | 2026-12-11 | Versão visível no topo do painel; regras 9 e 10 no REGRAS.md |
 | 0.11.2 | 2026-12-11 | Marcação `[Campo]` para fatos vistos em servidor real e ausentes do manual |
 | 0.11.1 | 2026-12-11 | Fonte com erro: espera o dobro, reinicia uma vez e avisa "problema do fornecedor" |
 | 0.11.0 | 2026-12-11 | API degradada (lista 5xx) não vira servidor offline; fonte com erro é problema; perfil legacy fora do automático; pasta aprendizado/ |
@@ -20,6 +21,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.11.3] — 2026-12-11
+**O que:** a versão aparece também no topo do painel (`v0.11.3`, ao lado do carimbo de hora). REGRAS.md ganha a regra 9 (produção só com "sim" explícito, dado antes) e a regra 10 (marcas `[C]`, `[Campo]`, `[H]`).
+**Por quê:** a versão estava só no rodapé, no fim de uma página longa, e o Maicon não a viu. As regras vêm de dois erros desta sessão (sincronizar o CT sem "sim"; `source_error` marcado como confirmado sem estar no manual).
+**Arquivos:** `static/index.html`, `REGRAS.md`, `DOCUMENTACAO.md`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** abrir o painel: o topo mostra `v0.11.3`. `curl -I http://IP:8000/health` mostra `X-Greentek-Versao: 0.11.3`.
+**Commit:** anterior `b2962d3`.
 
 ## [0.11.2] — 2026-12-11
 **O que:** comentários e DOCUMENTACAO passam a marcar `source_error`, o 500 da lista no 21.10 e o 404 do `/flussonic/api/media` como `[Campo]` (visto em servidor real), e não `[C]`.
