@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.17.1 | 2026-12-11 | Canais: sem piscar nem pular (canvas), quadros colados estilo DVR, opção "Ajustar à tela" |
 | 0.17.0 | 2026-12-11 | Tela Canais (`/canais`): mosaico de miniaturas ao vivo por CDN; liberado `preview.mp4` nos canais da main |
 | 0.16.0 | 2026-12-11 | CDNs: lista de streams ao vivo e reinício de canal, com flag de somente leitura |
 | 0.15.0 | 2026-12-11 | Guia CDNs: disponibilidade por HTTP e leitura opcional dos streams, somente leitura |
@@ -46,6 +47,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.17.1] — 2026-12-11
+**O que:** na tela Canais, a miniatura nova é decodificada fora da tela e pintada num `<canvas>`, então o quadro antigo fica até o novo estar pronto (antes o `<video>` voltava a preto a cada troca). A ordem dos quadros é fixa por nome (antes a lista reordenava por problema a cada 60 s e o layout pulava). Quadros colados, sem espaço nem margem, legenda sobre a imagem, borda laranja/vermelha por dentro. Novo tamanho "Ajustar à tela" (padrão): escolhe as colunas para todos os canais caberem sem rolar.
+**Por quê:** pedido do Maicon: tela piscava e mexia no layout; aproveitar melhor o espaço como num DVR.
+**Arquivos:** `static/canais.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `/canais`: ao atualizar, os quadros não piscam nem trocam de lugar; trocar o tamanho para "Ajustar à tela" e redimensionar a janela.
+**Commit:** anterior `51ab19a`.
 
 ## [0.17.0] — 2026-12-11
 **O que:** nova tela `/canais` (botão "Canais" ao lado de Gráficos): escolhe a CDN, mostra um quadro por canal com a miniatura (`preview.mp4`, 1 quadro de vídeo) atualizada a cada 5/10/30/60 s, estado do canal e tamanho dos quadros. Falha de imagem mostra o motivo no quadro. Busca no máximo 3 miniaturas ao mesmo tempo e para quando a aba está oculta. Rota `GET /api/cdns/{id}/preview/{canal}` repassa o MP4 (a CDN não é consultada pelo navegador).

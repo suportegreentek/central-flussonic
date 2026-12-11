@@ -17,19 +17,20 @@ body{margin:0;font:clamp(14px,.5vw + 10px,22px)/1.4 Inter,system-ui,-apple-syste
 .btn:hover{color:var(--strong)}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 16px}
 .ctl label{display:flex;align-items:center;gap:8px;font-size:.85em}
-main{padding:0 16px 16px}
-.aviso{margin:0 0 12px;padding:12px 16px;background:#C4162A;border-radius:4px;color:#fff;font-weight:600}.aviso[hidden]{display:none}
+main{padding:0}
+.aviso{margin:0;padding:12px 16px;background:#C4162A;border-radius:4px;color:#fff;font-weight:600}.aviso[hidden]{display:none}
 .estado{padding:32px;text-align:center;color:var(--text-2)}
-.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--min,220px)),1fr));gap:10px}
-.tile{background:var(--panel);border:2px solid var(--border);border-radius:4px;overflow:hidden;display:flex;flex-direction:column}
-.tile.prob{border-color:#FF9830}.tile.off{border-color:#E02F44}
-.img{position:relative;aspect-ratio:16/9;background:#000}
-.img video{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
-.falha{position:absolute;inset:0;margin:0;padding:10px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8em;color:var(--text-2);background:rgba(17,18,23,.92)}
+.grade{display:grid;gap:0;grid-template-columns:repeat(var(--cols,auto-fill),minmax(0,1fr));background:#000;border:1px solid #000}
+.grade.auto{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--min,220px)),1fr))}
+.tile{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;min-width:0;box-shadow:inset 0 0 0 1px #000}
+.tile canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.tile::after{content:"";position:absolute;inset:0;pointer-events:none}
+.tile.prob::after{box-shadow:inset 0 0 0 3px #FF9830}.tile.off::after{box-shadow:inset 0 0 0 3px #E02F44}
+.falha{position:absolute;inset:0;margin:0;padding:10px 10px 28px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8em;color:var(--text-2);background:rgba(17,18,23,.9)}
 .falha[hidden]{display:none}
-.leg{display:flex;gap:8px;align-items:baseline;justify-content:space-between;padding:6px 10px;font-size:.85em}
-.leg b{color:var(--strong);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.leg span{font-size:.85em;white-space:nowrap}
+.leg{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 8px 3px;font-size:.8em;line-height:1.2;background:linear-gradient(0deg,rgba(0,0,0,.8),transparent)}
+.leg b{color:#fff;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.leg span{white-space:nowrap;flex:none}
 .ok{color:#73BF69}.ruim{color:#FF9830}.cai{color:#F2495C}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
@@ -38,9 +39,9 @@ main{padding:0 16px 16px}
 <button class="btn" id="fs" type="button">Tela cheia</button><a class="btn" href="/tv">Modo TV</a><a class="btn" href="/graficos">Gráficos</a><a class="btn" href="/">Painel completo</a></header>
 <div class="ctl"><label>CDN <select id="cdn"></select></label>
 <label>Atualizar a cada <select id="seg"><option value="5">5 s</option><option value="10">10 s</option><option value="30">30 s</option><option value="60">1 min</option></select></label>
-<label>Tamanho <select id="tam"><option value="160">Pequeno</option><option value="220">Médio</option><option value="340">Grande</option></select></label>
+<label>Tamanho <select id="tam"><option value="fit">Ajustar à tela</option><option value="160">Pequeno</option><option value="220">Médio</option><option value="340">Grande</option></select></label>
 <span class="mut" id="resumo"></span></div>
-<main><p class="aviso" id="aviso" role="alert" hidden></p><div id="conteudo" class="grade" aria-live="polite"></div></main>
+<main><p class="aviso" id="aviso" role="alert" hidden></p><div id="conteudo" class="grade auto" aria-live="polite"></div></main>
 <script>
 const TZ=(()=>{try{new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});return 'America/Sao_Paulo'}catch(e){return undefined}})(),$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -54,8 +55,14 @@ async function iniciar(){try{cdns=await (await get('/cdns')).json()}catch(e){avi
  if(!cdns.length){$('#conteudo').innerHTML='<p class="estado">Nenhuma CDN cadastrada. Cadastre em Painel completo → CDNs.</p>';return}
  $('#cdn').innerHTML=cdns.map(c=>`<option value="${c.id}">${esc(c.name)}${c.status=='offline'?' (offline)':''}</option>`).join('');
  const salvo=+mem('cdn'),ini=cdns.find(c=>c.id==salvo)||cdns.find(c=>c.auth_type!='none')||cdns[0];$('#cdn').value=ini.id;
- $('#seg').value=mem('seg')||'10';$('#tam').value=mem('tam')||'220';tam();trocar()}
-function tam(){$('#conteudo').style.setProperty('--min',$('#tam').value+'px')}
+ $('#seg').value=mem('seg')||'10';$('#tam').value=mem('tam')||'fit';trocar()}
+// "Ajustar": menor número de colunas em que todos os quadros (16:9) cabem na altura da janela, sem rolar
+function tam(){const g=$('#conteudo'),v=$('#tam').value;g.classList.toggle('auto',v!='fit');
+ if(v!='fit'){g.style.setProperty('--min',v+'px');g.style.removeProperty('--cols');return}
+ const n=tiles.size||1,W=g.clientWidth||innerWidth,H=innerHeight-g.getBoundingClientRect().top-2;let c=n;
+ for(let k=1;k<=n;k++){if(Math.ceil(n/k)*(W/k*9/16)<=H){c=k;break}}
+ g.style.setProperty('--cols',c)}
+addEventListener('resize',tam);
 async function trocar(){cur=cdns.find(c=>c.id==$('#cdn').value);mem('cdn',cur.id);gen++;tiles.clear();$('#conteudo').innerHTML='';aviso('');$('#resumo').textContent='';
  if(cur.auth_type=='none'){$('#conteudo').innerHTML='<p class="estado">Esta CDN não tem usuário e senha cadastrados, então a central não sabe a lista de canais. Edite a CDN em Painel completo → CDNs.</p>';return}
  await lista()}
@@ -65,20 +72,28 @@ async function lista(){const g=gen;let l;
  const nomes=new Set(l.map(x=>x.name));
  for(const [n,t] of tiles)if(!nomes.has(n)){t.el.remove();tiles.delete(n)}
  l.forEach((x,i)=>{let t=tiles.get(x.name);
-  if(!t){const el=document.createElement('div');el.className='tile';el.innerHTML='<div class="img"><video muted playsinline></video><p class="falha">Carregando…</p></div><div class="leg"><b></b><span></span></div>';
-   t={el,v:el.querySelector('video'),f:el.querySelector('.falha'),url:null,prox:Date.now()+i*250,busy:false,nome:x.name};tiles.set(x.name,t)}
+  if(!t){const el=document.createElement('div');el.className='tile';el.innerHTML='<canvas width="16" height="9"></canvas><p class="falha">Carregando…</p><div class="leg"><b></b><span></span></div>';
+   t={el,c:el.querySelector('canvas'),f:el.querySelector('.falha'),prox:Date.now()+i*250,busy:false,nome:x.name};tiles.set(x.name,t)}
   t.el.querySelector('b').textContent=x.title||x.name;t.el.querySelector('b').title=x.name;
   const s=t.el.querySelector('span'),bad=x.reasons.length;
   s.textContent=bad?'Problema':(x.status||'?');s.className=bad?'ruim':(x.status=='running'?'ok':'cai');t.el.title=bad?x.reasons.join('; '):'';
-  t.el.classList.toggle('prob',!!bad);box.appendChild(t.el)}); // appendChild reordena na ordem da lista (problemas primeiro)
+  t.el.classList.toggle('prob',!!bad)});
+ // ordem fixa por nome: só mexe no DOM quando entra ou sai canal (reordenar por problema faz os quadros pularem)
+ const ord=[...tiles.keys()].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})),chave=ord.join('\n');
+ if(chave!==box.dataset.ord){box.dataset.ord=chave;ord.forEach(n=>box.appendChild(tiles.get(n).el));tam()}
  const np=l.filter(x=>x.reasons.length).length;$('#resumo').textContent=`${l.length} canais · ${np?np+' com problema':'sem problema'}`;
  $('#stamp').textContent=new Date().toLocaleTimeString('pt-BR',{timeZone:TZ})}
-async function busca(t){const g=gen;t.busy=true;ativos++;
- try{const r=await get(`/cdns/${cur.id}/preview/${encodeURIComponent(t.nome)}`);const u=URL.createObjectURL(await r.blob());
-  if(g!=gen){URL.revokeObjectURL(u);return}
-  const velho=t.url;t.url=u;t.v.src=u;t.v.play().catch(()=>{});t.f.hidden=true;t.el.classList.remove('off');if(velho)setTimeout(()=>URL.revokeObjectURL(velho),2000)}
- catch(e){if(g==gen){t.f.textContent=String(e);t.f.hidden=false;t.el.classList.add('off')}} // mantém o último quadro por baixo, mas avisa o motivo
- finally{ativos--;t.busy=false;t.prox=Date.now()+(+$('#seg').value)*1000}}
+// Decodifica o MP4 (1 quadro) num <video> fora da tela e pinta no canvas do quadro: o quadro antigo fica visível até o novo estar pronto (sem piscar).
+function quadro(u){return new Promise((ok,no)=>{const v=document.createElement('video');v.muted=true;v.playsInline=true;
+ const w=setTimeout(()=>no('O vídeo da miniatura não carregou a tempo.'),8000);
+ v.onloadeddata=()=>{clearTimeout(w);ok(v)};v.onerror=()=>{clearTimeout(w);no('Não foi possível ler o vídeo da miniatura.')};v.src=u;v.play().catch(()=>{})})}
+async function busca(t){const g=gen;t.busy=true;ativos++;let u=null;
+ try{const r=await get(`/cdns/${cur.id}/preview/${encodeURIComponent(t.nome)}`);u=URL.createObjectURL(await r.blob());const v=await quadro(u);
+  if(g==gen){const c=t.c;if(c.width!=v.videoWidth||c.height!=v.videoHeight){c.width=v.videoWidth;c.height=v.videoHeight}
+   c.getContext('2d').drawImage(v,0,0);t.f.hidden=true;t.el.classList.remove('off')}
+  v.removeAttribute('src');v.load()}
+ catch(e){if(g==gen){t.f.textContent=String(e);t.f.hidden=false;t.el.classList.add('off')}} // mostra o motivo; o último quadro continua por baixo
+ finally{if(u)URL.revokeObjectURL(u);ativos--;t.busy=false;t.prox=Date.now()+(+$('#seg').value)*1000}}
 setInterval(()=>{if(document.hidden||!cur)return;const agora=Date.now();
  for(const t of tiles.values()){if(ativos>=MAXPAR)break;if(!t.busy&&t.prox<=agora)busca(t)}},400);
 setInterval(()=>{if(!document.hidden&&cur&&cur.auth_type!='none')lista()},60000);
