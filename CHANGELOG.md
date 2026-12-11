@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.17.5 | 2026-12-11 | Canais: fusão suave (600 ms) entre o quadro antigo e o novo |
 | 0.17.4 | 2026-12-11 | Canais: corrige erro createImageBitmap (quadro guardado em canvas) |
 | 0.17.3 | 2026-12-11 | Canais: todas as miniaturas atualizam juntas (busca em lote, tela pintada de uma vez) |
 | 0.17.2 | 2026-12-11 | Canais: "Ajustar à tela" preenche a janela; título repetido mostra o nome; estado em bolinha |
@@ -50,6 +51,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.17.5] — 2026-12-11
+**O que:** na tela Canais, ao chegar o quadro novo, ele aparece por fusão (opacidade 0 a 1, 600 ms) sobre o quadro antigo, em todas as miniaturas ao mesmo tempo. Cada quadro tem um segundo `<canvas>` por baixo com a imagem anterior. A primeira imagem e `prefers-reduced-motion` não têm fusão.
+**Por quê:** pedido do Maicon: o corte seco de todas as imagens de uma vez quebrava a continuidade para quem olha.
+**Arquivos:** `static/canais.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `/canais`: as imagens trocam por fusão suave, juntas, sem piscar.
+**Commit:** anterior `da3be82`.
 
 ## [0.17.4] — 2026-12-11
 **O que:** na tela Canais, o quadro de cada miniatura passa a ser guardado num `<canvas>` fora da tela (copiado com `drawImage` logo que o vídeo carrega), no lugar de `createImageBitmap`.

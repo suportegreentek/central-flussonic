@@ -48,7 +48,7 @@ main{padding:0}
 const TZ=(()=>{try{new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});return 'America/Sao_Paulo'}catch(e){return undefined}})(),$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{}return null};
-const MAXPAR=3; // quantas miniaturas a central busca ao mesmo tempo: poupa CT e CDN
+const REDUZ=matchMedia('(prefers-reduced-motion:reduce)'),MAXPAR=3; // quantas miniaturas a central busca ao mesmo tempo: poupa CT e CDN
 let cdns=[],cur=null,tiles=new Map(),emCiclo=false,proxCiclo=0,gen=0;
 const aviso=m=>{$('#aviso').hidden=!m;$('#aviso').textContent=m||''};
 async function get(p){const r=await fetch(location.origin+'/api'+p).catch(e=>{throw `Sem conexão com a central (${e&&e.message}).`});
@@ -75,8 +75,8 @@ async function lista(){const g=gen;let l;
  const nomes=new Set(l.map(x=>x.name)),rep=new Map();l.forEach(x=>rep.set(x.title,(rep.get(x.title)||0)+1));
  for(const [n,t] of tiles)if(!nomes.has(n)){t.el.remove();tiles.delete(n)}
  l.forEach(x=>{let t=tiles.get(x.name);
-  if(!t){const el=document.createElement('div');el.className='tile';el.innerHTML='<canvas width="16" height="9"></canvas><p class="falha">Carregando…</p><div class="leg"><b></b><span></span></div>';
-   t={el,c:el.querySelector('canvas'),f:el.querySelector('.falha'),nome:x.name};tiles.set(x.name,t)}
+  if(!t){const el=document.createElement('div');el.className='tile';el.innerHTML='<canvas class="ant"></canvas><canvas class="nv" width="16" height="9"></canvas><p class="falha">Carregando…</p><div class="leg"><b></b><span></span></div>';
+   t={el,c:el.querySelector('canvas.nv'),a:el.querySelector('canvas.ant'),f:el.querySelector('.falha'),nome:x.name};tiles.set(x.name,t)}
   t.el.querySelector('b').textContent=x.title&&!(rep.get(x.title)>1)?x.title:x.name;t.el.querySelector('b').title=(x.title||'')+' ('+x.name+')';
   const s=t.el.querySelector('span'),bad=x.reasons.length;
   s.textContent=bad?'Problema':x.status=='running'?'●':(x.status||'?');s.className=bad?'ruim':(x.status=='running'?'ok':'cai');s.title=x.status||'';t.el.title=bad?x.reasons.join('; '):'';
@@ -98,8 +98,10 @@ async function um(t,g){let u=null;
  finally{if(u)URL.revokeObjectURL(u)}}
 async function ciclo(){const g=gen,fila=[...tiles.values()],res=[];emCiclo=true;
  try{await Promise.all(Array.from({length:Math.min(MAXPAR,fila.length)},async()=>{while(fila.length&&g==gen)res.push(await um(fila.shift(),g))}));
-  if(g==gen)res.forEach(({t,img,erro})=>{if(img){const c=t.c;if(c.width!=img.width||c.height!=img.height){c.width=img.width;c.height=img.height}
-   c.getContext('2d').drawImage(img,0,0);t.f.hidden=true;t.el.classList.remove('off')}
+  if(g==gen)res.forEach(({t,img,erro})=>{if(img){const c=t.c,fade=t.ok&&!REDUZ.matches;
+   if(fade){t.a.width=c.width;t.a.height=c.height;t.a.getContext('2d').drawImage(c,0,0)} // quadro antigo fica embaixo
+   if(c.width!=img.width||c.height!=img.height){c.width=img.width;c.height=img.height}
+   c.getContext('2d').drawImage(img,0,0);t.ok=true;if(fade)c.animate([{opacity:0},{opacity:1}],{duration:600,easing:'ease-in-out'});t.f.hidden=true;t.el.classList.remove('off')}
    else{t.f.textContent=erro;t.f.hidden=false;t.el.classList.add('off')}}); // mostra o motivo; o último quadro continua por baixo
  }finally{emCiclo=false;proxCiclo=Date.now()+(+$('#seg').value)*1000}}
 setInterval(()=>{if(!document.hidden&&cur&&tiles.size&&!emCiclo&&proxCiclo<=Date.now())ciclo()},400);
