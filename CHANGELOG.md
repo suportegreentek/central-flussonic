@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.10 | 2026-12-11 | Modo TV: piscada do offline em neon (brilho rosa-vermelho) no lugar da moldura branca |
 | 0.14.9 | 2026-12-11 | Modo TV: piscada do vermelho (offline) mais forte que a do laranja |
 | 0.14.8 | 2026-12-11 | Modo TV: selo de ignorado encurtado para "N!" |
 | 0.14.7 | 2026-12-11 | Modo TV ajustado: selo amarelo "ignorado" volta a aparecer |
@@ -33,6 +34,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.10] — 2026-12-11
+**O que:** o flash do bloco offline troca a moldura branca por um neon vermelho: filete rosa, brilho interno e halo externo.
+**Por quê:** pedido do Maicon: o branco ficou estranho.
+**Arquivos:** `static/tv.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `/tv`: o bloco vermelho pisca com brilho neon.
+**Commit:** anterior `b624e12`.
 
 ## [0.14.9] — 2026-12-11
 **O que:** bloco offline pisca 1x por segundo com brilho 2,2x e moldura branca (antes brilho 1,3x). O laranja continua em 1,7x.
