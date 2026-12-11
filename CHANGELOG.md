@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.11 | 2026-12-11 | Modo TV: selo "N!" de ignorado alinhado embaixo à direita |
 | 0.14.10 | 2026-12-11 | Modo TV: piscada do offline em neon (brilho rosa-vermelho) no lugar da moldura branca |
 | 0.14.9 | 2026-12-11 | Modo TV: piscada do vermelho (offline) mais forte que a do laranja |
 | 0.14.8 | 2026-12-11 | Modo TV: selo de ignorado encurtado para "N!" |
@@ -34,6 +35,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.11] — 2026-12-11
+**O que:** o selo amarelo "N!" vai para o canto inferior direito do bloco verde.
+**Por quê:** pedido do Maicon.
+**Arquivos:** `static/tv.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `/tv`: "N!" no canto de baixo à direita.
+**Commit:** anterior `819793f`.
 
 ## [0.14.10] — 2026-12-11
 **O que:** o flash do bloco offline troca a moldura branca por um neon vermelho: filete rosa, brilho interno e halo externo.
