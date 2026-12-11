@@ -100,11 +100,11 @@ function tile(s){
   const n=nprob(s),g=grupo(s);
   const [cls,est,det]=g==4?['c-dis','Desativado','Monitoramento desligado']
     :g==0?['c-off','Offline','Sem resposta do servidor']
-    :g==1?['c-prob','Com problema',`<b>${n}</b><span class="lg"> de ${s.streams.length} streams</span> com problema`]
+    :g==1?['c-prob','Com problema',`<b>${n}</b> com problema de ${s.streams.length}`]
     :g==2?['c-wait','Aguardando coleta','—']
     :['c-ok','Online',`${s.streams.length} streams<span class="lg">, todos normais</span>`];
   const ni=g==3?nign(s):0; // só no verde: lembrete de canal ignorado
-  const ign=ni?`<span class="badge ign" title="${ni} canal(is) ignorado(s)">${ni}!</span>`:'';
+  const ign=ni?`<span class="badge ign" title="${ni} canal(is) ignorado(s)">${ni}</span>`:'';
   return `<a class="tile ${cls}"${g==1?` data-n="${n}"`:''} href="/#srv=${s.id}" title="Abrir ${esc(s.name)} no painel completo"><span class="nome">${esc(s.name)}</span><span class="rod"><span class="badge">${est}</span><span class="det">${det}</span>${ign}</span></a>`;
 }
 
