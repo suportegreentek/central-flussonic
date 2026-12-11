@@ -86,6 +86,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 **20-7 CDNs (guia CDNs).** Tabela própria `cdns`, separada dos servidores: não entra na Visão geral, no Modo TV nem nos Gráficos. Campos: nome, protocolo, endereço, porta, autenticação (nenhuma, usuário e senha ou token) e verificação TLS. API: `GET/POST /api/cdns`, `PUT/DELETE /api/cdns/{id}` (a senha nunca volta; omitida na edição = manter).
 - Coleta (`Monitor.poll_cdns`, a cada ciclo): `GET <url>/`; qualquer resposta HTTP = online (mede o tempo em ms); erro de conexão/tempo = offline. Com autenticação, lê a lista de streams (mesmo adaptador dos servidores) e grava total e quantos com problema (`evaluate`); falha nessa leitura aparece como "API: …" e não derruba o estado online.
 - Streams ao vivo: `GET /api/cdns/{id}/streams` (botão "Streams"; não grava nada). Reinício: `POST /api/cdns/{id}/streams/restart`, só se a flag `read_only` da CDN estiver desligada (senão 403). Padrão: somente leitura. O reinício registra evento e evidência com servidor "CDN <nome>". Não há SSH nem "ignorar stream" para CDNs; a coleta automática nunca reinicia.
+- Tela Canais (`/canais`, botão ao lado de Gráficos): seletor de CDN, mosaico com a miniatura de cada canal (`<canal>/preview.mp4`, vídeo de 1 quadro, quase sem CPU na CDN [C manual Flussonic, "MP4 video thumbnails"]), intervalo e tamanho escolhíveis. A central repassa o MP4 em `GET /api/cdns/{id}/preview/{canal}` e traduz a falha em texto (400 = protocolo `mp4` não liberado no canal; 403 = restrição; 404 = canal sem quadro). Só CDN com usuário e senha (precisa da lista de canais). Na stream, o `preview.mp4` só responde se `protocols` não bloquear: com `whitelist: true`, é preciso `"mp4": true` [Campo, schema da API da main].
 - Eventos: `cdn_offline` (alerta, uma vez por queda) e `cdn_online` (info). Problema de stream em CDN não gera alerta, só contagem na tela.
 
 ---
@@ -148,7 +149,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 **60-1 Regras.** `DESIGN.md` (tokens Greentek, tema escuro, mobile-first). Verificado em 360, 768 e 1280 px, sem rolagem horizontal.
 
-**60-2 Telas.** Visão geral, Servidores, CDNs, Eventos, Evidências, Configurações, Modo TV (`/tv`) e Gráficos (`/graficos`).
+**60-2 Telas.** Visão geral, Servidores, CDNs, Canais (`/canais`), Eventos, Evidências, Configurações, Modo TV (`/tv`) e Gráficos (`/graficos`).
 
 **60-3 Visão geral (muitos servidores).** Cada servidor é um cartão **recolhido**: o cabeçalho mostra nome, estado (Online/Offline), o contador "N com problema" ao lado do estado e a quantidade de streams. Clicar no cabeçalho abre a tabela de streams (só os abertos são desenhados). No topo: resumo (online, offline, aguardando coleta, streams com problema) e botões "Expandir os com problema" e "Recolher todos". Ordem: servidores com stream em problema primeiro, depois offline, depois os demais (nome). Servidor offline mostra o motivo sob o cabeçalho. Os cartões abertos são lembrados na sessão do navegador e sobrevivem à atualização automática (15 s). Filtros "Só com problema" e "Estado" escondem servidores sem nada a mostrar, exceto offline.
 

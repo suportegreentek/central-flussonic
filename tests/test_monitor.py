@@ -170,11 +170,11 @@ def test_versao_visivel_em_header_health_e_rodape(tmp_path, monkeypatch):
     from app.version import VERSAO
     import app.main as m
     with TestClient(m.app) as c:
-        for path in ("/health", "/", "/tv", "/graficos"):
+        for path in ("/health", "/", "/tv", "/graficos", "/canais"):
             r = c.get(path)
             assert r.headers["X-Greentek-Versao"] == VERSAO
         assert c.get("/health").json()["versao"] == VERSAO
-        for path in ("/", "/tv", "/graficos"):
+        for path in ("/", "/tv", "/graficos", "/canais"):
             assert "{{VERSAO}}" not in c.get(path).text and VERSAO in c.get(path).text
 
 
@@ -684,3 +684,20 @@ def test_cdn_somente_leitura_bloqueia_reinicio_e_liberada_reinicia(tmp_path, mon
         assert c.post(f"/api/cdns/{cid}/streams/restart", json={"name": "ch2"}).json()["ok"] and fa.restarted == ["ch2"]
         ev = m.db.one("SELECT server_id,server_name,kind FROM events WHERE kind='manual_restart'")
         assert ev["server_id"] is None and ev["server_name"] == "CDN a"
+
+
+def test_preview_cdn_repassa_mp4_e_explica_falha(tmp_path, monkeypatch):
+    import httpx
+    c, m = _client(tmp_path, monkeypatch)
+    resp = {"/ok/preview.mp4": httpx.Response(200, content=b"mp4", headers={"content-type": "video/mp4"}),
+            "/off/preview.mp4": httpx.Response(400, text="protocol disabled\n"),
+            "/nega/preview.mp4": httpx.Response(403, text="x")}
+    real = httpx.AsyncClient
+    monkeypatch.setattr(m.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(lambda rq: resp.get(rq.url.path, httpx.Response(404))), **kw))
+    with c:
+        cid = c.post("/api/cdns", json={"name": "x", "host": "x.y", "port": 80}).json()["id"]
+        r = c.get(f"/api/cdns/{cid}/preview/ok")
+        assert r.status_code == 200 and r.content == b"mp4" and r.headers["content-type"] == "video/mp4"
+        assert "mp4" in c.get(f"/api/cdns/{cid}/preview/off").json()["error"]
+        assert "negou" in c.get(f"/api/cdns/{cid}/preview/nega").json()["error"]
+        assert "fora do ar" in c.get(f"/api/cdns/{cid}/preview/zzz").json()["error"]

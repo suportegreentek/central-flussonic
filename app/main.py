@@ -1,4 +1,7 @@
 import asyncio, base64, json, logging, secrets
+from urllib.parse import quote
+
+import httpx
 from contextlib import asynccontextmanager
 from typing import Optional
 
@@ -398,6 +401,26 @@ async def cdn_restart(cid: int, b: CdnStreamRef):
     return {"ok": ok}
 
 
+_PREVIEW_MOTIVO = {400: "Miniatura desativada neste canal (libere o protocolo mp4 na configuração do stream).",
+                   401: "A CDN exige autenticação para a miniatura.", 403: "A CDN negou a miniatura (canal com restrição ou token).",
+                   404: "Sem imagem: o canal está fora do ar ou ainda sem quadro."}
+
+
+@api.get("/cdns/{cid}/preview/{name:path}")
+async def cdn_preview(cid: int, name: str):
+    """Miniatura ao vivo: `preview.mp4` da CDN [C manual Flussonic, "MP4 video thumbnails"], repassada pela central.
+    Em falha devolve 502 com o motivo em português (a tela do painel mostra no quadro)."""
+    c = _cdn(cid)
+    try:
+        async with httpx.AsyncClient(timeout=db.get_settings()["request_timeout_s"], verify=bool(c["verify_tls"])) as cl:
+            r = await cl.get(f"{c['base_url']}/{quote(name)}/preview.mp4")
+    except httpx.HTTPError:
+        return JSONResponse({"error": "A CDN não respondeu a tempo."}, status_code=502)
+    if r.status_code == 200 and r.content:
+        return Response(r.content, media_type="video/mp4", headers={"Cache-Control": "no-store"})
+    return JSONResponse({"error": _PREVIEW_MOTIVO.get(r.status_code, f"A CDN respondeu HTTP {r.status_code}."), "http": r.status_code}, status_code=502)
+
+
 @api.delete("/cdns/{cid}", status_code=204)
 def del_cdn(cid: int):
     _cdn(cid)
@@ -614,6 +637,11 @@ def index(_=Depends(require_auth)):
 @app.get("/tv")
 def tv(_=Depends(require_auth)):
     return _pagina("tv.html")
+
+
+@app.get("/canais")
+def canais(_=Depends(require_auth)):
+    return _pagina("canais.html")
 
 
 @app.get("/graficos")

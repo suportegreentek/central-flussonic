@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.17.0 | 2026-12-11 | Tela Canais (`/canais`): mosaico de miniaturas ao vivo por CDN; liberado `preview.mp4` nos canais da main |
 | 0.16.0 | 2026-12-11 | CDNs: lista de streams ao vivo e reinício de canal, com flag de somente leitura |
 | 0.15.0 | 2026-12-11 | Guia CDNs: disponibilidade por HTTP e leitura opcional dos streams, somente leitura |
 | 0.14.19 | 2026-12-11 | Modo TV: barra de contagem desliza fluida (transição CSS) |
@@ -45,6 +46,15 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.17.0] — 2026-12-11
+**O que:** nova tela `/canais` (botão "Canais" ao lado de Gráficos): escolhe a CDN, mostra um quadro por canal com a miniatura (`preview.mp4`, 1 quadro de vídeo) atualizada a cada 5/10/30/60 s, estado do canal e tamanho dos quadros. Falha de imagem mostra o motivo no quadro. Busca no máximo 3 miniaturas ao mesmo tempo e para quando a aba está oculta. Rota `GET /api/cdns/{id}/preview/{canal}` repassa o MP4 (a CDN não é consultada pelo navegador).
+**Operação na CDN main (ordem do Maicon, 2026-12-11):** 25 canais tinham `protocols` com `whitelist: true` sem `mp4`, e o `preview.mp4` respondia `protocol disabled`. Acrescentado `"mp4": true` em cada um pela API v3 (`PUT /streamer/api/v3/streams/{nome}`), conferido canal a canal (todos continuaram `running`). Backup das configs antigas: `/root/backup-main-streams-20261211-1933.json` (no CT). A chave `mp4` vem do schema da própria API [Campo]; `jpeg` sozinha não bastou.
+**Por quê:** pedido do Maicon: painel de miniaturas estilo DVR com pouco consumo.
+**Pendências conhecidas:** `TCPIPOCA` responde 404 e `SEXPRIVE`/`SEXYHOT` respondem 403 (restrição própria); o painel mostra o motivo. A miniatura é aberta (sem token) até o Maicon restringir.
+**Arquivos:** `app/main.py`, `static/canais.html`, `static/index.html`, `tests/test_monitor.py`, `app/version.py`, `DOCUMENTACAO.md`.
+**Como testar:** `pytest`; abrir `/canais`, escolher a main: quadros com imagem e legenda; trocar o intervalo.
+**Commit:** anterior `0479302`.
 
 ## [0.16.0] — 2026-12-11
 **O que:** na guia CDNs, botão "Streams" lista os streams da CDN ao vivo (estado, bitrate, atraso, problema). Nova flag por CDN "Somente leitura" (padrão ligada). Desligada, aparece o botão "Reiniciar" em cada stream, com confirmação. Reinício gera `manual_restart` e evidência, com servidor "CDN nome" (sem misturar com hotéis). Rota `POST /api/cdns/{id}/streams/restart` recusa (403) CDN somente leitura.
