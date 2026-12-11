@@ -83,6 +83,11 @@ Versão atual: ver `app/version.py` (capítulo 05).
 - Comandos (`app/ssh.py`): serviço = `systemctl restart flussonic || service flussonic restart`; servidor = `reboot` em segundo plano após 2 s. Usuário diferente de root usa `sudo -S` com a mesma senha (o usuário precisa estar no sudoers).
 - Cada ação gera evento `ssh_restart_service` ou `ssh_reboot` (alerta); falha gera `ssh_error` (sem senha). O endereço usado é o do servidor (campo Endereço); a porta SSH é independente da porta da API. Biblioteca: `asyncssh`.
 
+**20-7 CDNs (guia CDNs).** Tabela própria `cdns`, separada dos servidores: não entra na Visão geral, no Modo TV nem nos Gráficos. Campos: nome, protocolo, endereço, porta, autenticação (nenhuma, usuário e senha ou token) e verificação TLS. API: `GET/POST /api/cdns`, `PUT/DELETE /api/cdns/{id}` (a senha nunca volta; omitida na edição = manter).
+- Coleta (`Monitor.poll_cdns`, a cada ciclo): `GET <url>/`; qualquer resposta HTTP = online (mede o tempo em ms); erro de conexão/tempo = offline. Com autenticação, lê a lista de streams (mesmo adaptador dos servidores) e grava total e quantos com problema (`evaluate`); falha nessa leitura aparece como "API: …" e não derruba o estado online.
+- Somente leitura: não há reinício de stream, SSH nem ignorar stream para CDNs. Só uma CDN tem usuário de escrita; as outras são só visualização.
+- Eventos: `cdn_offline` (alerta, uma vez por queda) e `cdn_online` (info). Problema de stream em CDN não gera alerta, só contagem na tela.
+
 ---
 
 ## 30 — Monitoramento e detecção
@@ -143,7 +148,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 **60-1 Regras.** `DESIGN.md` (tokens Greentek, tema escuro, mobile-first). Verificado em 360, 768 e 1280 px, sem rolagem horizontal.
 
-**60-2 Telas.** Visão geral, Servidores, Eventos, Evidências, Configurações, Modo TV (`/tv`) e Gráficos (`/graficos`).
+**60-2 Telas.** Visão geral, Servidores, CDNs, Eventos, Evidências, Configurações, Modo TV (`/tv`) e Gráficos (`/graficos`).
 
 **60-3 Visão geral (muitos servidores).** Cada servidor é um cartão **recolhido**: o cabeçalho mostra nome, estado (Online/Offline), o contador "N com problema" ao lado do estado e a quantidade de streams. Clicar no cabeçalho abre a tabela de streams (só os abertos são desenhados). No topo: resumo (online, offline, aguardando coleta, streams com problema) e botões "Expandir os com problema" e "Recolher todos". Ordem: servidores com stream em problema primeiro, depois offline, depois os demais (nome). Servidor offline mostra o motivo sob o cabeçalho. Os cartões abertos são lembrados na sessão do navegador e sobrevivem à atualização automática (15 s). Filtros "Só com problema" e "Estado" escondem servidores sem nada a mostrar, exceto offline.
 

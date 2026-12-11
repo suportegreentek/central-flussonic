@@ -1,6 +1,7 @@
 """Coleta periódica, detecção de problema, alertas e reinício automático."""
-import asyncio, json, logging, re
+import asyncio, json, logging, re, time
 from datetime import timedelta
+import httpx
 from . import db as dbm
 from .adapters.base import AdapterError, build_for_server, normalize
 from .crypto import decrypt_obj
@@ -56,6 +57,7 @@ class Monitor:
             st = self.db.get_settings()
             try:
                 await self.poll_all(st)
+                await self.poll_cdns(st)
                 self.cleanup(st)
             except Exception:
                 log.exception("falha no ciclo de coleta")
@@ -95,6 +97,43 @@ class Monitor:
                     await n.flush()
                 except Exception:
                     log.exception("erro ao enviar notificações do ciclo")
+
+    # CDNs: só leitura. Disponibilidade por HTTP; com credencial, lê também os streams (nunca reinicia nada) ---
+    async def poll_cdns(self, st):
+        await asyncio.gather(*(self.poll_cdn(c, st) for c in self.db.q("SELECT * FROM cdns")))
+
+    async def poll_cdn(self, c, st):
+        ev_srv, t = {"id": None, "name": f"CDN {c['name']}"}, st["request_timeout_s"]
+        prev = c["status"]
+        t0 = time.monotonic()
+        try:  # qualquer resposta HTTP (até 401/404) prova que a CDN está de pé
+            async with httpx.AsyncClient(timeout=t, verify=bool(c["verify_tls"])) as cl:
+                await cl.get(c["base_url"] + "/")
+        except Exception as e:
+            err = f"{type(e).__name__}: {str(e)[:150]}"
+            self.db.x("UPDATE cdns SET status='offline', last_error=?, last_poll=?, latency_ms=NULL WHERE id=?",
+                      (err, dbm.iso(self.now()), c["id"]))
+            if prev != "offline":
+                await self.emit("warning", "cdn_offline", f"CDN inacessível: {err}", ev_srv)
+            return
+        ms = round((time.monotonic() - t0) * 1000)
+        total = bad = api_err = None
+        if c["auth_type"] != "none":
+            a = None
+            try:
+                a = await self.factory(c, t)
+                streams = await a.list_streams()
+                total, bad = len(streams), sum(1 for x in streams if evaluate(x, st["delay_threshold_s"]))
+            except Exception as e:
+                api_err = str(e) if isinstance(e, AdapterError) else type(e).__name__
+            finally:
+                if a:
+                    await a.close()
+        now = dbm.iso(self.now())
+        self.db.x("UPDATE cdns SET status='online', last_error=NULL, last_seen=?, last_poll=?, latency_ms=?, "
+                  "streams_total=?, streams_bad=?, api_error=? WHERE id=?", (now, now, ms, total, bad, api_err, c["id"]))
+        if prev == "offline":
+            await self.emit("info", "cdn_online", "CDN voltou a responder", ev_srv)
 
     async def _mark_offline(self, s, err):
         now = dbm.iso(self.now())

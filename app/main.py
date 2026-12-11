@@ -307,6 +307,64 @@ async def ssh_reboot(sid: int):
     return await _ssh_do(sid, "ssh_reboot", sshm.CMD_REBOOT, "Reinício do servidor solicitado")
 
 
+# CDNs (somente leitura: sem reinício de stream nem SSH) ----------------------------
+class CdnIn(BaseModel):
+    name: str
+    scheme: Optional[str] = None
+    host: Optional[str] = None
+    base_url: Optional[str] = None
+    port: Optional[int] = None
+    auth_type: str = "none"             # none = só disponibilidade; basic/bearer = lê também os streams
+    username: Optional[str] = None
+    password: Optional[str] = None      # omitido na edição = manter
+    verify_tls: bool = True
+
+
+def _cdn(cid):
+    c = db.one("SELECT * FROM cdns WHERE id=?", (cid,))
+    if not c:
+        raise HTTPException(404, "CDN não encontrada")
+    return c
+
+
+def _cdn_public(c):
+    return {k: v for k, v in c.items() if k != "credentials_enc"} | {"has_password": bool(c["credentials_enc"])}
+
+
+def _cdn_save(b: CdnIn, old=None):
+    if b.auth_type not in ("none", "basic", "bearer"):
+        raise HTTPException(422, "auth_type inválido")
+    esq, host, porta, base = _endpoint(b, old)
+    return (b.name, base, esq, host, porta, b.auth_type, _creds(b, old), int(b.verify_tls))
+
+
+@api.get("/cdns")
+def list_cdns():
+    return [_cdn_public(c) for c in db.q("SELECT * FROM cdns ORDER BY name")]
+
+
+@api.post("/cdns", status_code=201)
+def add_cdn(b: CdnIn):
+    cid = db.x("INSERT INTO cdns(name,base_url,scheme,host,port,auth_type,credentials_enc,verify_tls,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+               (*_cdn_save(b), iso(utcnow())))
+    return _cdn_public(_cdn(cid))
+
+
+@api.put("/cdns/{cid}")
+def edit_cdn(cid: int, b: CdnIn):
+    old = _cdn(cid)
+    db.x("UPDATE cdns SET name=?,base_url=?,scheme=?,host=?,port=?,auth_type=?,credentials_enc=?,verify_tls=?,status='unknown' WHERE id=?",
+         (*_cdn_save(b, old), cid))
+    return _cdn_public(_cdn(cid))
+
+
+@api.delete("/cdns/{cid}", status_code=204)
+def del_cdn(cid: int):
+    _cdn(cid)
+    db.x("DELETE FROM cdns WHERE id=?", (cid,))
+    return Response(status_code=204)
+
+
 @api.get("/overview")
 def overview(server_id: Optional[int] = None, state: Optional[str] = None, only_problems: bool = False):
     out, dflt = [], sshm.get_default(db)

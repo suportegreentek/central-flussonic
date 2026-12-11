@@ -628,3 +628,41 @@ def test_stats_conta_eventos_e_disponibilidade():
     t = stats.compute(db, "tudo", now)
     assert t["baldes"][0] == "2026-01-01T00:00" and len(t["baldes"]) == 10 and t["inicio"] == "2026-01-02T00:00:00Z"
     assert t["hoteis"][0]["horas_offline"] == 54.0 and t["hoteis"][0]["disponibilidade"] == round(100 * (1 - 54 / 204), 2)
+
+
+def test_cdn_disponibilidade_leitura_e_alertas(monkeypatch):
+    import httpx
+    from app import monitor as mon
+    alive = {"up": True}
+
+    def handler(req):
+        if not alive["up"]:
+            raise httpx.ConnectError("fora")
+        return httpx.Response(401)  # 401 também prova que a CDN está de pé
+    real = httpx.AsyncClient
+    monkeypatch.setattr(mon.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw))
+    db, m, clk = setup(FakeAdapter([ns(), ns("error", 0, name="ch2")]))
+    db.x("INSERT INTO cdns(name,base_url,auth_type) VALUES('a','http://a:8080','basic')")
+    db.x("INSERT INTO cdns(name,base_url,auth_type) VALUES('b','http://b:8080','none')")
+    run(m.poll_cdns(db.get_settings()))
+    a, b = db.q("SELECT * FROM cdns ORDER BY name")
+    assert a["status"] == b["status"] == "online" and a["streams_total"] == 2 and a["streams_bad"] == 1
+    assert b["streams_total"] is None and not db.q("SELECT 1 FROM events")
+    alive["up"] = False
+    run(m.poll_cdns(db.get_settings())); run(m.poll_cdns(db.get_settings()))
+    assert db.one("SELECT status FROM cdns WHERE name='a'")["status"] == "offline"
+    assert len(db.q("SELECT 1 FROM events WHERE kind='cdn_offline'")) == 2  # um por CDN, sem repetir
+    alive["up"] = True
+    run(m.poll_cdns(db.get_settings()))
+    assert len(db.q("SELECT 1 FROM events WHERE kind='cdn_online'")) == 2
+
+
+def test_api_cdns_crud_sem_vazar_senha(tmp_path, monkeypatch):
+    c, m = _client(tmp_path, monkeypatch)
+    with c:
+        r = c.post("/api/cdns", json={"name": "main", "host": "main.gt.tv.br", "port": 9753, "auth_type": "basic", "username": "u", "password": "segredo"})
+        assert r.status_code == 201 and "segredo" not in r.text and r.json()["base_url"] == "http://main.gt.tv.br:9753"
+        cid = r.json()["id"]
+        r = c.put(f"/api/cdns/{cid}", json={"name": "main2", "host": "main.gt.tv.br", "port": 9753, "auth_type": "basic"})
+        assert crypto.decrypt_obj(m.db.one("SELECT credentials_enc FROM cdns WHERE id=?", (cid,))["credentials_enc"])["password"] == "segredo"
+        assert c.delete(f"/api/cdns/{cid}").status_code == 204 and c.get("/api/cdns").json() == []

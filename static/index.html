@@ -129,9 +129,9 @@ const vazio=m=>`<div class="estado">${m}</div>`;
 const lvl={info:['Info','b-info'],warning:['Alerta','b-warn'],critical:['Crítico','b-bad']};
 const lb=l=>{const[x,c]=lvl[l]||[l,'b-info'];return `<span class="badge ${c}">${x}</span>`};
 const stb=s=>s=='online'?'<span class="badge b-ok">Online</span>':s=='offline'?'<span class="badge b-bad">Offline</span>':'<span class="badge b-info">Aguardando coleta</span>';
-const tabs={overview:'Visão geral',servers:'Servidores',events:'Eventos',snaps:'Evidências',settings:'Configurações'};
+const tabs={overview:'Visão geral',servers:'Servidores',cdns:'CDNs',events:'Eventos',snaps:'Evidências',settings:'Configurações'};
 const rot={poll_interval_s:'Intervalo de coleta (s)',request_timeout_s:'Tempo limite por requisição (s)',concurrency:'Servidores em paralelo',delay_threshold_s:'Atraso máximo aceito (s)',persistence_checks:'Verificações seguidas para alertar',min_restart_interval_s:'Intervalo mínimo entre reinícios (s)',max_restarts_per_window:'Reinícios máximos por janela',restart_window_s:'Janela de reinícios (s)',verify_after_s:'Verificar após reinício (s)'};
-let cur='overview',timer,editSrv=null,editCh=null;
+let cur='overview',timer,editSrv=null,editCh=null,editCdn=null;
 $('#nav').innerHTML=Object.entries(tabs).map(([k,v])=>`<button data-k="${k}">${v}</button>`).join('');
 $('#menu').onclick=()=>{const o=$('#nav').classList.toggle('open');$('#menu').setAttribute('aria-expanded',o)};
 $('#nav').onclick=e=>{if(e.target.dataset.k){cur=e.target.dataset.k;$('#nav').classList.remove('open');$('#menu').setAttribute('aria-expanded',false);go()}};
@@ -249,6 +249,31 @@ async servers(){const d=await api('/servers');
  document.querySelectorAll('.t').forEach(b=>b.onclick=async()=>{b.textContent='Testando…';b.disabled=true;try{const r=await api(`/servers/${b.dataset.i}/test`,{method:'POST'});toast(r.ok?`Conexão OK: ${r.streams} streams, versão ${r.version||'?'}.`:'Falha: '+r.error,r.ok?'ok':'erro')}finally{b.textContent='Testar';b.disabled=false}});
  document.querySelectorAll('.d').forEach(b=>b.onclick=async()=>{if(await ask(`Remover o servidor ${b.dataset.n}? O histórico dele será apagado.`,'Remover')){await api('/servers/'+b.dataset.i,{method:'DELETE'});views.servers()}});
  document.querySelectorAll('.ar').forEach(b=>b.onchange=async()=>{const s=d.find(x=>x.id==b.dataset.i);await api('/servers/'+s.id,{method:'PUT',body:{...s,auto_restart:b.checked}});toast('Salvo.','ok')})},
+async cdns(){const d=await api('/cdns');
+ const ec=editCdn&&d.find(x=>x.id==editCdn);if(editCdn&&!ec)editCdn=null;
+ $('#main').innerHTML=`<h2>CDNs</h2><p class="mut">Só acompanhamento: a central testa se a CDN responde e, com usuário e senha, lê os streams. Nunca reinicia nada nelas.</p>
+ <section class="card">${d.length?`<table class="tbl"><thead><tr><th>Nome</th><th>Endereço</th><th>Estado</th><th>Resposta</th><th>Streams</th><th>Última coleta</th><th></th></tr></thead><tbody>${d.map(c=>`<tr class="${c.status=='offline'?'prob':''}">
+ <td data-l="Nome">${esc(c.name)}</td><td data-l="Endereço" class="mono">${esc(c.host)}${c.port?':'+c.port:''} <span class="mut">${esc(c.scheme||'')}</span></td>
+ <td data-l="Estado">${stb(c.status)}${c.status=='offline'?`<div class="mut">${esc(c.last_error||'')}</div>`:''}${c.api_error?`<div class="mut">API: ${esc(c.api_error)}</div>`:''}</td>
+ <td data-l="Resposta" class="mono">${c.latency_ms==null?'-':c.latency_ms+' ms'}</td>
+ <td data-l="Streams" class="mono">${c.streams_total==null?'<span class="mut">sem leitura</span>':c.streams_total+(c.streams_bad?` <span class="badge b-bad">${c.streams_bad} com problema</span>`:'')}</td>
+ <td data-l="Última coleta">${fmt(c.last_poll)}</td>
+ <td class="act"><a class="btn" href="${esc(c.base_url)}/" target="_blank" rel="noopener noreferrer">Abrir ↗</a> <button class="btn ced" data-i="${c.id}">Editar</button> <button class="btn dng cdl" data-i="${c.id}" data-n="${esc(c.name)}">Remover</button></td></tr>`).join('')}</tbody></table>`:vazio('Nenhuma CDN cadastrada. Preencha o formulário abaixo.')}</section>
+ <section class="card"><h3>${ec?'Editar CDN '+esc(ec.name):'Adicionar CDN'}</h3><form id="cdf"><div class="row">
+ ${campo('Nome','<input type="text" name="name" required>')}${campo('Protocolo','<select name="scheme"><option value="http">http</option><option value="https">https</option></select>')}${campo('Endereço (IP ou nome)','<input type="text" name="host" placeholder="a.gt.tv.br" autocomplete="off" required>')}${campo('Porta','<input type="number" name="port" min="1" max="65535" inputmode="numeric" placeholder="ex.: 8080">')}</div>
+ <h4>Leitura dos streams (opcional)</h4><p class="mut">Em branco, a central só confere se a CDN responde. Com usuário de visualização, passa a contar os streams e os que estão com problema.</p>
+ <div class="row">${campo('Autenticação','<select name="auth_type"><option value="none">Nenhuma (só disponibilidade)</option><option value="basic">Usuário e senha</option><option value="bearer">Token</option></select>')}
+ ${campo('Usuário',`<input type="text" name="username" autocomplete="off" placeholder="${ec?'Em branco = manter o atual':''}">`)}${campo('Senha ou token',`<input type="password" name="password" autocomplete="new-password" placeholder="${ec&&ec.has_password?'Em branco = manter a atual':''}">`)}</div>
+ <label class="chk"><input type="checkbox" name="verify_tls" checked> Verificar certificado TLS</label>
+ <div class="row"><button class="btn pri">${ec?'Salvar alterações':'Salvar CDN'}</button>${ec?'<button type="button" class="btn" id="cdcan">Cancelar edição</button>':''}</div></form></section>`;
+ if(ec){const f=$('#cdf').elements;f.name.value=ec.name;f.scheme.value=ec.scheme||'http';f.host.value=ec.host||'';f.port.value=ec.port||'';f.auth_type.value=ec.auth_type;f.verify_tls.checked=!!ec.verify_tls;
+  $('#cdcan').onclick=()=>{editCdn=null;views.cdns()};$('#cdf').scrollIntoView()}
+ document.querySelectorAll('.ced').forEach(b=>b.onclick=()=>{editCdn=+b.dataset.i;views.cdns()});
+ document.querySelectorAll('.cdl').forEach(b=>b.onclick=async()=>{if(await ask(`Remover a CDN ${b.dataset.n} do monitoramento?`,'Remover')){await api('/cdns/'+b.dataset.i,{method:'DELETE'});views.cdns()}});
+ $('#cdf').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));
+  const b={name:o.name,scheme:o.scheme,host:o.host.trim(),port:o.port?+o.port:null,auth_type:o.auth_type,verify_tls:!!o.verify_tls};
+  if(o.username||!ec)b.username=o.username;if(o.password||!ec)b.password=o.password;
+  if(ec){await api('/cdns/'+ec.id,{method:'PUT',body:b});editCdn=null;toast('CDN atualizada.','ok')}else{await api('/cdns',{method:'POST',body:b});toast('CDN salva.','ok')}views.cdns()}},
 async events(){const q=new URLSearchParams(location.hash.slice(1));const srv=await api('/servers');
  const d=await api('/events?limit=300'+['server_id','stream','level','kind'].map(k=>q.get(k)?`&${k}=${encodeURIComponent(q.get(k))}`:'').join(''));
  $('#main').innerHTML=`<h2>Eventos</h2><div class="row">${campo('Servidor',`<select id="es"><option value="">Todos</option>${srv.map(s=>`<option value="${s.id}" ${q.get('server_id')==s.id?'selected':''}>${esc(s.name)}</option>`).join('')}</select>`)}

@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.15.0 | 2026-12-11 | Guia CDNs: disponibilidade por HTTP e leitura opcional dos streams, somente leitura |
 | 0.14.19 | 2026-12-11 | Modo TV: barra de contagem desliza fluida (transição CSS) |
 | 0.14.18 | 2026-12-11 | Modo TV: bloco do relógio claro e barra escura (invertido) |
 | 0.14.17 | 2026-12-11 | Modo TV: "tic" sonoro quando um hotel fica offline; botão Som |
@@ -43,6 +44,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.15.0] — 2026-12-11
+**O que:** nova guia **CDNs**. Cada CDN (endereço, porta, protocolo) é testada a cada coleta por HTTP: qualquer resposta (até 401/404) = online; sem resposta = offline, com tempo de resposta. Com usuário/senha (ou token), lê também os streams e mostra quantos e quantos com problema. Eventos `cdn_offline` (alerta, notifica) e `cdn_online`.
+**Por quê:** pedido do Maicon: monitorar main.gt.tv.br:9753, a/b/c/gs1/gs2.gt.tv.br:8080. Só uma tem usuário de escrita; as demais são só leitura, então a guia nunca reinicia stream nem usa SSH.
+**Arquivos:** `app/db.py` (tabela `cdns`), `app/monitor.py` (`poll_cdns`), `app/main.py` (`/api/cdns`), `static/index.html`, `tests/test_monitor.py`, `app/version.py`, `DOCUMENTACAO.md`.
+**Como testar:** `pytest`; na guia CDNs cadastrar uma CDN e conferir Online e o tempo em até 1 ciclo (30 s); apontar para porta errada e ver Offline e o evento.
+**Commit:** anterior `5815a52`.
 
 ## [0.14.19] — 2026-12-11
 **O que:** a barra até a próxima busca anda por uma transição CSS linear (`transform: scaleX`) até zero, recomeçando a cada busca, em vez de saltar a cada 250 ms.

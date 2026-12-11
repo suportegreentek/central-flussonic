@@ -26,6 +26,11 @@ CREATE INDEX IF NOT EXISTS ix_events_srv ON events(server_id, stream);
 CREATE TABLE IF NOT EXISTS snapshots(
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts TEXT NOT NULL, server_id INTEGER, server_name TEXT,
   stream TEXT, reason TEXT, raw TEXT);
+CREATE TABLE IF NOT EXISTS cdns(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, base_url TEXT NOT NULL, scheme TEXT, host TEXT, port INTEGER,
+  auth_type TEXT NOT NULL DEFAULT 'none', credentials_enc TEXT, verify_tls INTEGER NOT NULL DEFAULT 1,
+  status TEXT NOT NULL DEFAULT 'unknown', last_error TEXT, last_seen TEXT, last_poll TEXT, latency_ms INTEGER,
+  streams_total INTEGER, streams_bad INTEGER, api_error TEXT, created_at TEXT);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS channels(
   id INTEGER PRIMARY KEY AUTOINCREMENT, type TEXT NOT NULL, name TEXT NOT NULL,
