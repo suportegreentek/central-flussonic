@@ -13,7 +13,7 @@ from .adapters.base import AdapterError, build_for_server
 from .crypto import decrypt_obj, encrypt_obj
 from .db import DB, iso, utcnow
 from . import importer
-from .monitor import Monitor
+from .monitor import Monitor, evaluate
 from .version import VERSAO
 from .notify import CHANNEL_TYPES, Notifier
 from . import ssh as sshm, endpoint, stats
@@ -318,6 +318,7 @@ class CdnIn(BaseModel):
     username: Optional[str] = None
     password: Optional[str] = None      # omitido na edição = manter
     verify_tls: bool = True
+    read_only: bool = True              # True = só leitura: sem botão de reiniciar canal
 
 
 def _cdn(cid):
@@ -335,7 +336,7 @@ def _cdn_save(b: CdnIn, old=None):
     if b.auth_type not in ("none", "basic", "bearer"):
         raise HTTPException(422, "auth_type inválido")
     esq, host, porta, base = _endpoint(b, old)
-    return (b.name, base, esq, host, porta, b.auth_type, _creds(b, old), int(b.verify_tls))
+    return (b.name, base, esq, host, porta, b.auth_type, _creds(b, old), int(b.verify_tls), int(b.read_only))
 
 
 @api.get("/cdns")
@@ -345,7 +346,7 @@ def list_cdns():
 
 @api.post("/cdns", status_code=201)
 def add_cdn(b: CdnIn):
-    cid = db.x("INSERT INTO cdns(name,base_url,scheme,host,port,auth_type,credentials_enc,verify_tls,created_at) VALUES(?,?,?,?,?,?,?,?,?)",
+    cid = db.x("INSERT INTO cdns(name,base_url,scheme,host,port,auth_type,credentials_enc,verify_tls,read_only,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
                (*_cdn_save(b), iso(utcnow())))
     return _cdn_public(_cdn(cid))
 
@@ -353,9 +354,48 @@ def add_cdn(b: CdnIn):
 @api.put("/cdns/{cid}")
 def edit_cdn(cid: int, b: CdnIn):
     old = _cdn(cid)
-    db.x("UPDATE cdns SET name=?,base_url=?,scheme=?,host=?,port=?,auth_type=?,credentials_enc=?,verify_tls=?,status='unknown' WHERE id=?",
+    db.x("UPDATE cdns SET name=?,base_url=?,scheme=?,host=?,port=?,auth_type=?,credentials_enc=?,verify_tls=?,read_only=?,status='unknown' WHERE id=?",
          (*_cdn_save(b, old), cid))
     return _cdn_public(_cdn(cid))
+
+
+class CdnStreamRef(BaseModel):
+    name: str
+
+
+@api.get("/cdns/{cid}/streams")
+async def cdn_streams(cid: int):
+    """Leitura ao vivo dos streams da CDN (não grava nada)."""
+    c = _cdn(cid)
+    st = db.get_settings()
+    try:
+        a = await monitor.factory(c, st["request_timeout_s"])
+    except AdapterError as e:
+        raise HTTPException(502, str(e))
+    try:
+        out = [{"name": x.name, "title": x.title, "status": x.status, "bitrate": x.bitrate, "lag_s": x.lag_s, "uptime_s": x.uptime_s,
+                "reasons": evaluate(x, st["delay_threshold_s"])} for x in await a.list_streams()]
+    except AdapterError as e:
+        raise HTTPException(502, str(e))
+    finally:
+        await a.close()
+    return sorted(out, key=lambda r: (not r["reasons"], r["name"]))
+
+
+@api.post("/cdns/{cid}/streams/restart")
+async def cdn_restart(cid: int, b: CdnStreamRef):
+    c = _cdn(cid)
+    if c["read_only"]:
+        raise HTTPException(403, "esta CDN está marcada como somente leitura")
+    try:
+        a = await monitor.factory(c, db.get_settings()["request_timeout_s"])
+    except AdapterError as e:
+        raise HTTPException(502, str(e))
+    try:  # server_id vazio: eventos e evidências não se misturam com os hotéis
+        ok = await monitor.restart_stream({"id": None, "name": f"CDN {c['name']}"}, b.name, a, ["solicitado pelo usuário"], auto=False)
+    finally:
+        await a.close()
+    return {"ok": ok}
 
 
 @api.delete("/cdns/{cid}", status_code=204)

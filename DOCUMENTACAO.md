@@ -85,7 +85,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 **20-7 CDNs (guia CDNs).** Tabela própria `cdns`, separada dos servidores: não entra na Visão geral, no Modo TV nem nos Gráficos. Campos: nome, protocolo, endereço, porta, autenticação (nenhuma, usuário e senha ou token) e verificação TLS. API: `GET/POST /api/cdns`, `PUT/DELETE /api/cdns/{id}` (a senha nunca volta; omitida na edição = manter).
 - Coleta (`Monitor.poll_cdns`, a cada ciclo): `GET <url>/`; qualquer resposta HTTP = online (mede o tempo em ms); erro de conexão/tempo = offline. Com autenticação, lê a lista de streams (mesmo adaptador dos servidores) e grava total e quantos com problema (`evaluate`); falha nessa leitura aparece como "API: …" e não derruba o estado online.
-- Somente leitura: não há reinício de stream, SSH nem ignorar stream para CDNs. Só uma CDN tem usuário de escrita; as outras são só visualização.
+- Streams ao vivo: `GET /api/cdns/{id}/streams` (botão "Streams"; não grava nada). Reinício: `POST /api/cdns/{id}/streams/restart`, só se a flag `read_only` da CDN estiver desligada (senão 403). Padrão: somente leitura. O reinício registra evento e evidência com servidor "CDN <nome>". Não há SSH nem "ignorar stream" para CDNs; a coleta automática nunca reinicia.
 - Eventos: `cdn_offline` (alerta, uma vez por queda) e `cdn_online` (info). Problema de stream em CDN não gera alerta, só contagem na tela.
 
 ---

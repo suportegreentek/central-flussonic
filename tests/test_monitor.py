@@ -666,3 +666,21 @@ def test_api_cdns_crud_sem_vazar_senha(tmp_path, monkeypatch):
         r = c.put(f"/api/cdns/{cid}", json={"name": "main2", "host": "main.gt.tv.br", "port": 9753, "auth_type": "basic"})
         assert crypto.decrypt_obj(m.db.one("SELECT credentials_enc FROM cdns WHERE id=?", (cid,))["credentials_enc"])["password"] == "segredo"
         assert c.delete(f"/api/cdns/{cid}").status_code == 204 and c.get("/api/cdns").json() == []
+
+
+def test_cdn_somente_leitura_bloqueia_reinicio_e_liberada_reinicia(tmp_path, monkeypatch):
+    c, m = _client(tmp_path, monkeypatch)
+    fa = FakeAdapter([ns(), ns("error", 0, name="ch2")])
+
+    async def fac(s, t): return fa
+    monkeypatch.setattr(m.monitor, "factory", fac)
+    with c:
+        cid = c.post("/api/cdns", json={"name": "a", "host": "a.x", "port": 8080, "auth_type": "basic", "username": "u", "password": "p"}).json()["id"]
+        assert c.get("/api/cdns").json()[0]["read_only"] == 1
+        lista = c.get(f"/api/cdns/{cid}/streams").json()
+        assert [x["name"] for x in lista] == ["ch2", "ch1"] and lista[0]["reasons"]
+        assert c.post(f"/api/cdns/{cid}/streams/restart", json={"name": "ch2"}).status_code == 403 and fa.restarted == []
+        c.put(f"/api/cdns/{cid}", json={"name": "a", "host": "a.x", "port": 8080, "auth_type": "basic", "read_only": False})
+        assert c.post(f"/api/cdns/{cid}/streams/restart", json={"name": "ch2"}).json()["ok"] and fa.restarted == ["ch2"]
+        ev = m.db.one("SELECT server_id,server_name,kind FROM events WHERE kind='manual_restart'")
+        assert ev["server_id"] is None and ev["server_name"] == "CDN a"

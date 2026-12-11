@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.16.0 | 2026-12-11 | CDNs: lista de streams ao vivo e reinício de canal, com flag de somente leitura |
 | 0.15.0 | 2026-12-11 | Guia CDNs: disponibilidade por HTTP e leitura opcional dos streams, somente leitura |
 | 0.14.19 | 2026-12-11 | Modo TV: barra de contagem desliza fluida (transição CSS) |
 | 0.14.18 | 2026-12-11 | Modo TV: bloco do relógio claro e barra escura (invertido) |
@@ -44,6 +45,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.16.0] — 2026-12-11
+**O que:** na guia CDNs, botão "Streams" lista os streams da CDN ao vivo (estado, bitrate, atraso, problema). Nova flag por CDN "Somente leitura" (padrão ligada). Desligada, aparece o botão "Reiniciar" em cada stream, com confirmação. Reinício gera `manual_restart` e evidência, com servidor "CDN nome" (sem misturar com hotéis). Rota `POST /api/cdns/{id}/streams/restart` recusa (403) CDN somente leitura.
+**Por quê:** pedido do Maicon: usuário de visualização ou de escrita por CDN.
+**Arquivos:** `app/db.py` (coluna `cdns.read_only`), `app/main.py`, `static/index.html`, `tests/test_monitor.py`, `app/version.py`, `DOCUMENTACAO.md`.
+**Como testar:** `pytest`; editar uma CDN com usuário e senha, abrir "Streams"; com a flag desligada, reiniciar um canal.
+**Commit:** anterior `7e199bd`.
 
 ## [0.15.0] — 2026-12-11
 **O que:** nova guia **CDNs**. Cada CDN (endereço, porta, protocolo) é testada a cada coleta por HTTP: qualquer resposta (até 401/404) = online; sem resposta = offline, com tempo de resposta. Com usuário/senha (ou token), lê também os streams e mostra quantos e quantos com problema. Eventos `cdn_offline` (alerta, notifica) e `cdn_online`.
