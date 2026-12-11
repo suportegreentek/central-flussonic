@@ -34,7 +34,7 @@ class NormStream:
     alive: Optional[bool] = None
     raw: dict = field(default_factory=dict)
     title: Optional[str] = None   # nome amigável configurado no servidor (campo "title")
-    source_error: Optional[str] = None  # [C] stats.source_error (ex.: 'timeout'): a fonte está caindo/reconectando
+    source_error: Optional[str] = None  # [Campo] stats.source_error (ex.: 'timeout'); visto em servidor real, NÃO consta no manual oficial
     disabled: bool = False        # stream desativado de propósito no servidor (campo "disabled"): não é problema
 
 

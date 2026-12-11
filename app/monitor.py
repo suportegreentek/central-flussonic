@@ -19,7 +19,7 @@ def evaluate(ns, delay_threshold_s):
         reasons.append(f"status={ns.status}")
     elif ns.alive is False:
         reasons.append("alive=false")
-    if getattr(ns, "source_error", None):  # [C] fonte oscilando (ex.: Verano/HBO): a API marca stats.source_error
+    if getattr(ns, "source_error", None):  # [Campo] fonte oscilando (Verano/HBO): stats.source_error; não está no manual oficial
         reasons.append(f"fonte com erro: {ns.source_error}")
     # Streams sob demanda (static=False) legitimamente ficam sem bitrate.
     if ns.static is not False and (ns.bitrate is None or ns.bitrate == 0):

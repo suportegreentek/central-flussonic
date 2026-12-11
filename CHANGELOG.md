@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.11.2 | 2026-12-11 | Marcação `[Campo]` para fatos vistos em servidor real e ausentes do manual |
 | 0.11.1 | 2026-12-11 | Fonte com erro: espera o dobro, reinicia uma vez e avisa "problema do fornecedor" |
 | 0.11.0 | 2026-12-11 | API degradada (lista 5xx) não vira servidor offline; fonte com erro é problema; perfil legacy fora do automático; pasta aprendizado/ |
 | 0.6.0 | 2026-11-07 | Ignorar stream com problema conhecido (sem contagem, alerta ou reinício) |
@@ -19,6 +20,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.11.2] — 2026-12-11
+**O que:** comentários e DOCUMENTACAO passam a marcar `source_error`, o 500 da lista no 21.10 e o 404 do `/flussonic/api/media` como `[Campo]` (visto em servidor real), e não `[C]`.
+**Por quê:** regra 3 do REGRAS.md: fato de plataforma só vale como confirmado com documentação oficial. `source_error` não aparece no manual.
+**Arquivos:** `app/adapters/base.py`, `app/adapters/profiles.py`, `app/monitor.py`, `DOCUMENTACAO.md`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `pytest -q` (35 passam); só comentários e texto mudaram.
+**Commit:** anterior `5e11d6b`.
 
 ## [0.11.1] — 2026-12-11
 **O que:** quando o único problema do stream é `source_error`, a central espera o dobro de verificações antes de reiniciar, reinicia uma vez e, se a fonte continuar com erro, suspende o reinício automático e emite `supplier_problem` ("provável problema do fornecedor").
