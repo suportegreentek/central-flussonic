@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.2 | 2026-12-11 | Modo TV: botão "Ajustar à tela" (todos os hotéis sem rolar) e "!" amarelo no bloco verde com canal ignorado |
 | 0.14.1 | 2026-12-11 | Telas em navegador de TV: API pedida sem as credenciais do endereço, fuso com reserva, aviso com o erro real |
 | 0.14.0 | 2026-12-11 | Gráficos e Modo TV no estilo Grafana; períodos 1 h, 24 h, 7 d, 30 d e Tudo; estado de cada hotel no tempo |
 | 0.13.0 | 2026-12-11 | Tela Gráficos (`/graficos`): tendência, horário, rankings, resultado do reinício e tempo offline |
@@ -25,6 +26,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.2] — 2026-12-11
+**O que:** Modo TV ganha o botão "Ajustar à tela". Ligado, calcula colunas, altura dos blocos e tamanho da letra para todos os hotéis caberem na tela sem rolar. Recalcula ao redimensionar, ao entrar em tela cheia e quando o aviso vermelho aparece ou some. A escolha fica salva no navegador (localStorage `tvajuste`). Bloco verde com canal ignorado mostra um "!" amarelo no canto, com a quantidade no texto de ajuda.
+**Por quê:** pedido do Maicon: ver todos os hotéis de uma vez na TV, e não esquecer os canais ignorados em hotéis que aparecem como normais.
+**Arquivos:** `static/tv.html`, `DOCUMENTACAO.md`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** abrir `/tv`, apertar "Ajustar à tela": todos os hotéis cabem sem barra de rolagem; apertar de novo volta ao normal. Conferido com 73 hotéis de exemplo em 1366×768 e 1920×1080.
+**Commit:** anterior `16a09d5`.
 
 ## [0.14.1] — 2026-12-11
 **O que:** Modo TV, Gráficos e painel pedem a API pelo endereço do servidor (`location.origin`), sem o usuário e a senha que estiverem no endereço da página. Se o navegador não tiver a base de fusos horários, as horas usam o relógio do aparelho em vez de quebrar a tela. O aviso "Sem conexão com a central" aparece só quando a central não responde; outro erro mostra "Erro ao montar a tela (tipo: mensagem)".

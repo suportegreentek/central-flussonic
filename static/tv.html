@@ -36,12 +36,26 @@ main{padding:16px}
 .tot b{display:block;font-size:2.4em;line-height:1.05;font-weight:600}
 .tot span{font-size:.85em;opacity:.9}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
-.tile{display:flex;flex-direction:column;gap:6px;min-height:44px;padding:12px 16px;background:linear-gradient(135deg,var(--a),var(--b));color:var(--ink);border-radius:4px;text-decoration:none}
+.tile{position:relative;display:flex;flex-direction:column;gap:6px;min-height:44px;padding:12px 16px;background:linear-gradient(135deg,var(--a),var(--b));color:var(--ink);border-radius:4px;text-decoration:none}
 .tile:hover{filter:brightness(1.12)}
 .nome{font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
 .badge{align-self:flex-start;padding:2px 8px;border-radius:2px;border:1.5px solid currentColor;font-size:.7em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .det{font-size:.85em;opacity:.92}
 .det b{font-size:1.25em}
+.t-ign .nome{padding-right:1.7em}
+.ign{position:absolute;top:.35em;right:.35em;width:1.5em;height:1.5em;border-radius:50%;background:#FADE2A;color:#111217;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1}
+/* Ajustar à tela: tamanho da grade e da letra vêm do script (ajusta) */
+.aj{overflow:hidden}
+.aj .grade{overflow:hidden}
+.aj .tile{min-height:0;padding:.5em .7em;gap:.25em;overflow:hidden}
+.aj .det,.aj .nome{overflow:hidden;text-overflow:ellipsis}
+.aj .det{white-space:nowrap}
+.aj .nome{line-height:1.15;flex:none}
+.aj .det b{font-size:1em}
+.aj .totais{gap:8px;margin-bottom:8px}
+.aj .tot{padding:6px 12px}
+.aj .tot b{font-size:1.6em}
+.btn[aria-pressed=true]{background:#3D71D9;border-color:#3D71D9;color:#fff}
 .estado{padding:32px 16px;text-align:center;color:var(--text-2)}
 @keyframes pulsa{50%{filter:brightness(1.3)}}
 @media (prefers-reduced-motion:no-preference){.btn,.tile{transition:filter .15s}.tile.c-off{animation:pulsa 2s ease-in-out infinite}}
@@ -49,7 +63,7 @@ main{padding:16px}
 <header class="top">
 <div class="brand"><i aria-hidden="true"></i><div>Greentek<small>Painel TV · hotéis</small></div></div>
 <span class="mut mono" id="stamp"></span><span class="mut mono">v{{VERSAO}}</span>
-<button class="btn" id="fs" type="button">Tela cheia</button>
+<button class="btn" id="aj" type="button" aria-pressed="false">Ajustar à tela</button><button class="btn" id="fs" type="button">Tela cheia</button>
 <a class="btn" href="/graficos">Gráficos</a><a class="btn" href="/">Painel completo</a>
 </header>
 <main>
@@ -61,7 +75,7 @@ main{padding:16px}
 const TZ=(()=>{try{new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});return 'America/Sao_Paulo'}catch(e){return undefined}})(),$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hora=d=>d.toLocaleTimeString('pt-BR',{timeZone:TZ});
-const nprob=s=>s.streams.filter(x=>x.problem).length; // ignorado não conta (igual à Visão geral)
+const nprob=s=>s.streams.filter(x=>x.problem).length,nign=s=>s.streams.filter(x=>x.ignored).length; // ignorado não conta (igual à Visão geral)
 // grupo de ordenação: 0 offline, 1 com problema, 2 aguardando coleta, 3 ok, 4 desativado
 const grupo=s=>!s.enabled?4:s.status=='offline'?0:nprob(s)?1:s.status=='online'?3:2;
 let ultimoOk=null,ultimoHtml='';
@@ -73,7 +87,9 @@ function tile(s){
     :g==1?['c-prob','Com problema',`<b>${n}</b> de ${s.streams.length} streams com problema`]
     :g==2?['c-wait','Aguardando coleta','—']
     :['c-ok','Online',`${s.streams.length} streams, todos normais`];
-  return `<a class="tile ${cls}" href="/#srv=${s.id}" title="Abrir ${esc(s.name)} no painel completo"><span class="nome">${esc(s.name)}</span><span class="badge">${est}</span><span class="det">${det}</span></a>`;
+  const ni=g==3?nign(s):0; // só no verde: lembrete de canal ignorado
+  const ign=ni?`<span class="ign" role="img" aria-label="${ni} canal(is) ignorado(s)" title="${ni} canal(is) ignorado(s)">!</span>`:'';
+  return `<a class="tile ${cls}${ni?' t-ign':''}" href="/#srv=${s.id}" title="Abrir ${esc(s.name)} no painel completo">${ign}<span class="nome">${esc(s.name)}</span><span class="badge">${est}</span><span class="det">${det}</span></a>`;
 }
 
 function desenha(d){
@@ -87,7 +103,7 @@ function desenha(d){
    <div class="tot ${bad?'c-prob':'c-ok'}"><b>${bad}</b><span>${bad?'streams com problema':'nenhum stream com problema'}</span></div></div>
    <div class="grade">${d.map(tile).join('')}</div>`
    :'<p class="estado">Nenhum hotel cadastrado. Cadastre servidores no painel completo.</p>';
-  if(html!=ultimoHtml){$('#conteudo').innerHTML=html;ultimoHtml=html} // sem redesenhar à toa (evita piscar)
+  if(html!=ultimoHtml){$('#conteudo').innerHTML=html;ultimoHtml=html;ajusta()} // sem redesenhar à toa (evita piscar)
 }
 
 async function atualiza(){
@@ -96,15 +112,32 @@ async function atualiza(){
     if(r.status==401)throw 'Acesso negado: abra o painel completo e entre com usuário e senha.';
     if(!r.ok)throw `A central respondeu com erro (${r.status}).`;
     desenha(await r.json());ultimoOk=new Date();
-    $('#aviso').hidden=true;$('#stamp').textContent='atualizado '+hora(ultimoOk);
+    if(!$('#aviso').hidden){$('#aviso').hidden=true;ajusta()}$('#stamp').textContent='atualizado '+hora(ultimoOk);
   }catch(e){
     // dados antigos continuam na tela, mas com aviso claro: tela parada não pode parecer saudável
     const m=typeof e=='string'?e:`Erro ao montar a tela (${e&&e.name}: ${e&&e.message}).`;
-    $('#aviso').textContent=m+(ultimoOk?` Dados na tela são de ${hora(ultimoOk)}.`:'');$('#aviso').hidden=false;
+    $('#aviso').textContent=m+(ultimoOk?` Dados na tela são de ${hora(ultimoOk)}.`:'');$('#aviso').hidden=false;ajusta();
     if(!ultimoOk)$('#conteudo').innerHTML='<p class="estado">Não foi possível carregar os hotéis. Nova tentativa em 15 s.</p>';
   }
 }
 
+// Ajustar à tela: escolhe o nº de colunas que deixa o bloco maior (proporção ~2,2:1) e cabe todos sem rolar
+let aj=localStorage.getItem('tvajuste')=='1';
+function ajusta(){
+  document.body.classList.toggle('aj',aj);$('#aj').setAttribute('aria-pressed',aj);
+  const g=$('.grade');if(!g)return;
+  if(!aj){g.style.cssText='';return}
+  scrollTo(0,0);
+  const n=g.children.length,gap=6,W=g.clientWidth,H=document.documentElement.clientHeight-g.getBoundingClientRect().top-16;
+  let bc=1,best=-1;
+  for(let c=1;c<=n;c++){const r=Math.ceil(n/c),s=Math.min((W-gap*(c-1))/c/2.2,(H-gap*(r-1))/r);if(s>best){best=s;bc=c}}
+  const r=Math.ceil(n/bc),h=Math.floor((H-gap*(r-1))/r),w=(W-gap*(bc-1))/bc;
+  const fs=Math.max(8,Math.min(26,h/6.6,w/11)); // ~6,6 linhas de altura: nome em 2, selo, detalhe, folga
+  g.style.cssText=`grid-template-columns:repeat(${bc},minmax(0,1fr));grid-auto-rows:${h}px;gap:${gap}px;font-size:${fs.toFixed(1)}px`;
+}
+$('#aj').onclick=()=>{aj=!aj;localStorage.setItem('tvajuste',aj?'1':'0');ajusta()};
+let rzt;addEventListener('resize',()=>{clearTimeout(rzt);rzt=setTimeout(ajusta,150)});
+ajusta();
 const fsBtn=$('#fs');
 if(!document.documentElement.requestFullscreen)fsBtn.hidden=true;
 fsBtn.onclick=()=>document.documentElement.requestFullscreen().catch(()=>{});
