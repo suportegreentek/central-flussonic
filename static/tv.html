@@ -61,9 +61,9 @@ main{padding:16px}
 /* cor já diz online/problema: selo só no offline/desativado (e aí sem a linha de detalhe), senão o bloco estoura a altura */
 .aj .tile:not(.c-off):not(.c-dis) .badge:not(.ign),.aj .c-off .det,.aj .c-dis .det{display:none}
 .aj .top{display:none}
-.aj.menu .top{display:flex;position:fixed;top:0;left:0;right:0;z-index:5;padding:4px 12px 4px 44px;gap:8px}
+.aj.menu .top{display:flex;position:fixed;top:0;left:0;right:0;z-index:5;padding:4px 44px 4px 12px;gap:8px}
 #seta{display:none}
-.aj #seta{display:block;position:fixed;top:0;left:0;z-index:6;width:28px;height:28px;padding:0;border:0;background:rgba(34,37,43,.55);color:var(--text);font-size:16px;cursor:pointer}
+.aj #seta{display:block;position:fixed;top:0;right:0;z-index:6;width:28px;height:28px;padding:0;border:0;background:rgba(34,37,43,.55);color:var(--text);font-size:16px;cursor:pointer}
 .aj .brand i{height:22px}.aj .brand small{display:none}
 .aj .btn{min-height:32px;padding:2px 12px}
 .aj main{padding:6px}
@@ -120,11 +120,11 @@ function desenha(d){
   const bad=ativos.reduce((a,s)=>a+nprob(s),0);
   d.sort((a,b)=>grupo(a)-grupo(b)||nprob(b)-nprob(a)||a.name.localeCompare(b.name,'pt-BR'));
   const html=d.length?`<div class="totais">
+   <div class="tot c-dis" aria-hidden="true"><b id="hr"></b><span id="ult"></span><div class="bar"><i id="barra"></i></div></div>
    <div class="tot c-wait"><b>${ativos.length}</b><span>hotéis monitorados</span></div>
    <div class="tot c-ok"><b>${on}</b><span>online</span></div>
    <div class="tot ${off?'c-off':'c-ok'}"><b>${off}</b><span>offline</span></div>
-   <div class="tot ${bad?'c-prob':'c-ok'}"><b>${bad}</b><span>${bad?'streams com problema':'nenhum stream com problema'}</span></div>
-   <div class="tot c-dis" aria-hidden="true"><b id="hr"></b><span id="ult"></span><div class="bar"><i id="barra"></i></div></div></div>
+   <div class="tot ${bad?'c-prob':'c-ok'}"><b>${bad}</b><span>${bad?'streams com problema':'nenhum stream com problema'}</span></div></div>
    <div class="grade">${d.map(tile).join('')}</div>`
    :'<p class="estado">Nenhum hotel cadastrado. Cadastre servidores no painel completo.</p>';
   if(html!=ultimoHtml){$('#conteudo').innerHTML=html;ultimoHtml=html;ajusta();relogio()} // sem redesenhar à toa (evita piscar)

@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.15 | 2026-12-11 | Modo TV: bloco do relógio vira o primeiro da esquerda; setinha volta ao canto direito |
 | 0.14.14 | 2026-12-11 | Modo TV ajustado: "check" do quinto bloco não corta; setinha vai para a esquerda |
 | 0.14.13 | 2026-12-11 | Modo TV: quinto bloco com relógio, último check e barra até a próxima busca |
 | 0.14.12 | 2026-12-11 | Modo TV: laranja diz "X com problema de Y"; selo de ignorado só com o número |
@@ -38,6 +39,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.15] — 2026-12-11
+**O que:** o bloco do relógio passa a ser o primeiro dos totais (à esquerda). A setinha volta ao canto superior direito para não cobrir o relógio.
+**Por quê:** pedido do Maicon.
+**Arquivos:** `static/tv.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `/tv`: relógio à esquerda dos totais.
+**Commit:** anterior `b120269`.
 
 ## [0.14.14] — 2026-12-11
 **O que:** no ajustado o texto do quinto bloco vira "check HH:MM:SS" (sem "último"), com reticências se faltar espaço. A setinha de abrir a barra passa para o canto superior esquerdo, onde não cobre mais o relógio, e a barra aberta reserva espaço à esquerda.
