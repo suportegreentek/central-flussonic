@@ -119,6 +119,7 @@ Regras de uso:
 2. Não adicionar degradês, brilho, glassmorphism, ilustrações genéricas ou emojis decorativos.
 3. Toda tela nova precisa ser conferida em 360, 768 e 1280 px.
 4. Em dúvida visual, perguntar com opções concretas.
+5. Exceção decidida pelo Maicon (2026-12-11): o Modo TV (`static/tv.html`) e os Gráficos (`static/graficos.html`) usam paleta própria no estilo Grafana (tema escuro, cores fortes, degradês). As regras 1 e 2 não valem para essas duas telas. Não "corrigir" essas telas de volta para os tokens acima. O resto do painel segue esta seção.
 
 ## 4.9 Checklist de QA de tela
 

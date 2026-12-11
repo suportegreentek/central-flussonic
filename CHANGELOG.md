@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.0 | 2026-12-11 | Gráficos e Modo TV no estilo Grafana; períodos 1 h, 24 h, 7 d, 30 d e Tudo; estado de cada hotel no tempo |
 | 0.13.0 | 2026-12-11 | Tela Gráficos (`/graficos`): tendência, horário, rankings, resultado do reinício e tempo offline |
 | 0.12.0 | 2026-12-11 | Modo TV: mosaico de todos os hotéis em tela própria (`/tv`) |
 | 0.11.3 | 2026-12-11 | Versão visível no topo do painel; regras 9 e 10 no REGRAS.md |
@@ -23,6 +24,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.0] — 2026-12-11
+**O que:** Gráficos e Modo TV refeitos no estilo Grafana (tema escuro, cores fortes, degradês, fora dos tokens do DESIGN.md por decisão do Maicon; exceção anotada no DESIGN.md 4.8). Gráficos: períodos 1 h, 24 h, 7 dias, 30 dias e Tudo, cada um com seu tamanho de ponto; stats com fundo colorido; medidores de disponibilidade e de reinício resolvido; novo gráfico de hotéis offline; novo painel "Estado de cada hotel ao longo do período" (uma linha por hotel, uma célula por ponto); rankings em barra com degradê; `/graficos#7d` abre já no período. Modo TV: blocos e totais com fundo na cor do estado, offline pulsando. `GET /api/stats` passa a receber `periodo` no lugar de `dias`, com contagens agrupadas no SQLite (30 dias: de ~3,7 s para ~1,2 s no CT).
+**Por quê:** pedido do Maicon: painel com cara de dashboard Grafana, cores e destaques próprios, e gráficos por hora, dia, 7 d, 30 d e total. Total = tudo o que está guardado: os eventos são apagados depois de 90 dias (`events_retention_days`); hoje há 34 dias.
+**Arquivos:** `app/stats.py`, `app/main.py`, `static/graficos.html`, `static/tv.html`, `tests/test_monitor.py`, `DESIGN.md`, `DOCUMENTACAO.md`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `pytest -q` (36 passam; teste do cálculo cobre baldes de 7d, 1h e Tudo). Abrir `/graficos`, trocar os períodos, passar o mouse nos gráficos e nas células do estado por hotel; abrir `/tv`. Conferido em 360, 768, 1280 e 1920 px com os números reais do CT (lidos sem alterar nada).
+**Commit:** anterior `4480f70`.
 
 ## [0.13.0] — 2026-12-11
 **O que:** nova tela Gráficos em `/graficos`, no estilo de painéis do Grafana, com período de 7 ou 30 dias: totais com mini-gráfico, problemas/reinícios/quedas por dia, problemas por hora do dia, hotéis com mais problemas/reinícios/quedas, resultado do reinício automático (geral e por hotel) e tempo offline por hotel. Novo `GET /api/stats`. Links para a tela no painel e no Modo TV.

@@ -382,10 +382,10 @@ def stream_setting(b: StreamSetting):
 
 
 @api.get("/stats")
-def get_stats(dias: int = Query(7)):
-    if dias not in (7, 30):
-        raise HTTPException(422, "dias deve ser 7 ou 30")
-    return stats.cached(db, dias, utcnow())
+def get_stats(periodo: str = Query("24h")):
+    if periodo not in stats.PERIODOS:
+        raise HTTPException(422, "periodo deve ser " + ", ".join(stats.PERIODOS))
+    return stats.cached(db, periodo, utcnow())
 
 
 @api.get("/events")

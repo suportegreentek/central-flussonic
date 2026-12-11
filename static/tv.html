@@ -2,52 +2,52 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Greentek · Painel TV</title>
 <style>
+/* Fora do DESIGN.md por pedido do Maicon (2026-12-11): paleta própria no estilo Grafana (tema escuro, cores fortes). */
 :root{
-  --color-brand-green-400:#B7E27F;--color-brand-green-500:#A3D168;
-  --color-neutral-700:#363636;--color-neutral-800:#272727;--color-neutral-900:#1C1C1C;--color-neutral-950:#101010;
-  --color-danger-500:#E15B64;--color-warning-500:#E5B84B;--color-success-500:#7FBF45;--color-info-500:#6AA7C8;
-  --bg-app:var(--color-neutral-950);--bg-surface:var(--color-neutral-900);--bg-surface-2:var(--color-neutral-800);
-  --border:var(--color-neutral-700);--border-focus:var(--color-brand-green-500);
-  --text-primary:#FFFFFF;--text-secondary:#D0D0D0;--text-tertiary:#A8A8A8;
+  --canvas:#111217;--panel:#181b1f;--panel-2:#22252b;--border:rgba(204,204,220,.12);--border-2:rgba(204,204,220,.2);
+  --text:#ccccdc;--text-2:rgba(204,204,220,.65);--strong:#fff;--focus:#6E9FFF;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 /* letra cresce com a tela: legível de longe num monitor de sala */
-body{margin:0;font:clamp(16px,0.6vw + 10px,26px)/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg-app);color:var(--text-primary);overflow-x:hidden}
-:focus-visible{outline:2px solid var(--border-focus);outline-offset:2px}
+body{margin:0;font:clamp(16px,0.6vw + 10px,26px)/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--canvas);color:var(--text);overflow-x:hidden}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .mono{font-family:var(--mono)}
-.mut{color:var(--text-tertiary)}
-.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;background:var(--bg-surface);border-bottom:1px solid var(--border)}
-.brand{font-weight:600;flex:1 1 12em;min-width:0}
-.brand small{display:block;font-weight:400;font-size:.75em;color:var(--text-tertiary)}
+.mut{color:var(--text-2)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--border)}
+.brand{font-weight:500;color:var(--strong);flex:1 1 12em;min-width:0;display:flex;align-items:center;gap:10px}
+.brand i{width:10px;height:30px;border-radius:2px;background:linear-gradient(180deg,#FF9830,#F2495C);flex:none}
+.brand small{display:block;font-weight:400;font-size:.75em;color:var(--text-2)}
 .top .mono{font-size:.8em}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-primary);font:inherit;font-size:.8em;cursor:pointer;text-decoration:none}
-.btn:hover{background:var(--bg-surface-2)}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 16px;border-radius:4px;border:1px solid var(--border-2);background:var(--panel-2);color:var(--text);font:inherit;font-size:.8em;cursor:pointer;text-decoration:none}
+.btn:hover{color:var(--strong);border-color:rgba(204,204,220,.35)}
 main{padding:16px}
-.aviso{margin:0 0 16px;padding:12px 16px;border:1px solid var(--color-danger-500);border-radius:8px;color:var(--color-danger-500);font-weight:600}
+.aviso{margin:0 0 16px;padding:12px 16px;background:#C4162A;border-radius:4px;color:#fff;font-weight:600}
 .aviso[hidden]{display:none}
-.totais{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
-.tot{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:12px 16px}
-.tot b{display:block;font-size:2em;font-family:var(--mono);line-height:1.1}
-.tot span{color:var(--text-secondary);font-size:.85em}
-.t-bad b{color:var(--color-danger-500)}.t-ok b{color:var(--color-success-500)}
-.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
-.tile{display:flex;flex-direction:column;gap:6px;min-height:44px;padding:12px 16px;background:var(--bg-surface);border:1px solid var(--border);border-left-width:6px;border-radius:8px;color:inherit;text-decoration:none}
-.tile:hover{background:var(--bg-surface-2)}
-.tile.bad{border-color:var(--color-danger-500)}
-.tile.ok{border-left-color:var(--color-success-500)}
-.tile.wait{border-left-color:var(--color-info-500)}
+/* cor de fundo pelo estado (stat do Grafana em "background gradient"); texto escuro nos fundos claros */
+.c-off{--a:#E02F44;--b:#C4162A;--ink:#fff}
+.c-prob{--a:#FF9830;--b:#FA6400;--ink:#111217}
+.c-ok{--a:#37872D;--b:#2B6B23;--ink:#fff}
+.c-wait{--a:#3274D9;--b:#1F60C4;--ink:#fff}
+.c-dis{--a:#22252b;--b:#1d2025;--ink:rgba(204,204,220,.7)}
+.totais{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tot{background:linear-gradient(120deg,var(--a),var(--b));color:var(--ink);border-radius:4px;padding:12px 16px}
+.tot b{display:block;font-size:2.4em;line-height:1.05;font-weight:600}
+.tot span{font-size:.85em;opacity:.9}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
+.tile{display:flex;flex-direction:column;gap:6px;min-height:44px;padding:12px 16px;background:linear-gradient(135deg,var(--a),var(--b));color:var(--ink);border-radius:4px;text-decoration:none}
+.tile:hover{filter:brightness(1.12)}
 .nome{font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
-.badge{align-self:flex-start;padding:2px 8px;border-radius:4px;border:1px solid currentColor;font-size:.75em;font-weight:600;white-space:nowrap}
-.b-ok{color:var(--color-success-500)}.b-bad{color:var(--color-danger-500)}.b-info{color:var(--color-info-500)}
-.det{font-size:.85em;color:var(--text-secondary)}
-.det.bad{color:var(--color-danger-500);font-weight:600}
-.estado{padding:32px 16px;text-align:center;color:var(--text-secondary)}
-@media (prefers-reduced-motion:no-preference){.btn,.tile{transition:background .15s}}
+.badge{align-self:flex-start;padding:2px 8px;border-radius:2px;border:1.5px solid currentColor;font-size:.7em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+.det{font-size:.85em;opacity:.92}
+.det b{font-size:1.25em}
+.estado{padding:32px 16px;text-align:center;color:var(--text-2)}
+@keyframes pulsa{50%{filter:brightness(1.3)}}
+@media (prefers-reduced-motion:no-preference){.btn,.tile{transition:filter .15s}.tile.c-off{animation:pulsa 2s ease-in-out infinite}}
 </style></head><body>
 <header class="top">
-<div class="brand">Greentek<small>Painel TV · hotéis</small></div>
+<div class="brand"><i aria-hidden="true"></i><div>Greentek<small>Painel TV · hotéis</small></div></div>
 <span class="mut mono" id="stamp"></span><span class="mut mono">v{{VERSAO}}</span>
 <button class="btn" id="fs" type="button">Tela cheia</button>
 <a class="btn" href="/graficos">Gráficos</a><a class="btn" href="/">Painel completo</a>
@@ -67,12 +67,12 @@ let ultimoOk=null,ultimoHtml='';
 
 function tile(s){
   const n=nprob(s),g=grupo(s);
-  const [cls,est,det]=g==4?['wait','<span class="badge b-info">Desativado</span>','Monitoramento desligado']
-    :g==0?['bad','<span class="badge b-bad">Offline</span>','Sem resposta do servidor']
-    :g==1?['bad','<span class="badge b-ok">Online</span>',`<span class="det bad">${n} com problema</span>`]
-    :g==2?['wait','<span class="badge b-info">Aguardando coleta</span>','—']
-    :['ok','<span class="badge b-ok">Online</span>',`${s.streams.length} streams, todos normais`];
-  return `<a class="tile ${cls}" href="/#srv=${s.id}" title="Abrir ${esc(s.name)} no painel completo"><span class="nome">${esc(s.name)}</span>${est}<span class="det">${det}</span></a>`;
+  const [cls,est,det]=g==4?['c-dis','Desativado','Monitoramento desligado']
+    :g==0?['c-off','Offline','Sem resposta do servidor']
+    :g==1?['c-prob','Com problema',`<b>${n}</b> de ${s.streams.length} streams com problema`]
+    :g==2?['c-wait','Aguardando coleta','—']
+    :['c-ok','Online',`${s.streams.length} streams, todos normais`];
+  return `<a class="tile ${cls}" href="/#srv=${s.id}" title="Abrir ${esc(s.name)} no painel completo"><span class="nome">${esc(s.name)}</span><span class="badge">${est}</span><span class="det">${det}</span></a>`;
 }
 
 function desenha(d){
@@ -80,10 +80,10 @@ function desenha(d){
   const bad=ativos.reduce((a,s)=>a+nprob(s),0);
   d.sort((a,b)=>grupo(a)-grupo(b)||nprob(b)-nprob(a)||a.name.localeCompare(b.name,'pt-BR'));
   const html=d.length?`<div class="totais">
-   <div class="tot"><b>${ativos.length}</b><span>hotéis monitorados</span></div>
-   <div class="tot t-ok"><b>${on}</b><span>online</span></div>
-   <div class="tot ${off?'t-bad':''}"><b>${off}</b><span>offline</span></div>
-   <div class="tot ${bad?'t-bad':'t-ok'}"><b>${bad}</b><span>${bad?'streams com problema':'nenhum stream com problema'}</span></div></div>
+   <div class="tot c-wait"><b>${ativos.length}</b><span>hotéis monitorados</span></div>
+   <div class="tot c-ok"><b>${on}</b><span>online</span></div>
+   <div class="tot ${off?'c-off':'c-ok'}"><b>${off}</b><span>offline</span></div>
+   <div class="tot ${bad?'c-prob':'c-ok'}"><b>${bad}</b><span>${bad?'streams com problema':'nenhum stream com problema'}</span></div></div>
    <div class="grade">${d.map(tile).join('')}</div>`
    :'<p class="estado">Nenhum hotel cadastrado. Cadastre servidores no painel completo.</p>';
   if(html!=ultimoHtml){$('#conteudo').innerHTML=html;ultimoHtml=html} // sem redesenhar à toa (evita piscar)

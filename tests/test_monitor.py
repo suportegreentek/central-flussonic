@@ -610,10 +610,21 @@ def test_stats_conta_eventos_e_disponibilidade():
           ("2026-01-10T06:00:00Z", "server_offline")]   # 6 h offline até agora
     for ts, k in ev:
         db.x("INSERT INTO events(ts,server_id,server_name,level,kind) VALUES(?,1,'h1','info',?)", (ts, k))
-    r = stats.compute(db, 7, now)
+    # 7d = 168 baldes de 1 h; o atual começa 09:00 de 10/01 em Brasília, o 1º às 10:00 de 03/01 (13:00 UTC)
+    r = stats.compute(db, "7d", now)
     h = r["hoteis"][0]
+    assert len(r["baldes"]) == len(r["serie"]) == 168 and r["baldes"][0] == "2026-01-03T10:00" and r["baldes"][-1] == "2026-01-10T09:00"
     assert (h["problemas"], h["reinicios"], h["falhas"], h["quedas"]) == (1, 1, 1, 1)
-    assert h["horas_offline"] == 18.0 and h["disponibilidade"] == round(100 * (1 - 18 / 168), 2)
-    assert len(r["serie"]) == 7 and r["serie"][-1]["dia"] == "2026-01-10"
-    assert next(d for d in r["serie"] if d["dia"] == "2026-01-04")["problemas"] == 1
+    assert h["horas_offline"] == 17.0 and h["disponibilidade"] == round(100 * (1 - 17 / 167), 2)  # 11 h + 6 h
+    i = r["baldes"].index("2026-01-04T23:00")
+    assert r["serie"][i]["problemas"] == 1 and h["hp"][i] == 1 and sum(h["hp"]) == 1
+    assert h["off"][0] == 1.0 and h["off"][r["baldes"].index("2026-01-10T03:00")] == 1.0 and h["off"][i] == 0
     assert r["por_hora"][23] == 1 and sum(r["por_hora"]) == 1
+    assert len(stats.compute(db, "1h", now)["baldes"]) == 60 and h["ini"] == 0
+    db.x("UPDATE servers SET created_at=?", ("2026-01-10T00:00:00Z",))  # cadastrado no meio: pontos antes ficam "sem dados"
+    assert stats.compute(db, "7d", now)["hoteis"][0]["ini"] == r["baldes"].index("2026-01-09T21:00")
+    db.x("UPDATE servers SET created_at=?", ("2026-01-01T00:00:00Z",))
+    # tudo: do 1º evento guardado (02/01 00:00 UTC = dia 01/01 em Brasília) até hoje, sem dias vazios antes dele
+    t = stats.compute(db, "tudo", now)
+    assert t["baldes"][0] == "2026-01-01T00:00" and len(t["baldes"]) == 10 and t["inicio"] == "2026-01-02T00:00:00Z"
+    assert t["hoteis"][0]["horas_offline"] == 54.0 and t["hoteis"][0]["disponibilidade"] == round(100 * (1 - 54 / 204), 2)
