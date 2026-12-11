@@ -93,7 +93,7 @@ function quadro(u){return new Promise((ok,no)=>{const v=document.createElement('
 // Ciclo: busca TODAS as miniaturas (MAXPAR por vez), guarda os quadros em memória e só no fim pinta a tela inteira de uma vez.
 async function um(t,g){let u=null;
  try{const r=await get(`/cdns/${cur.id}/preview/${encodeURIComponent(t.nome)}`);u=URL.createObjectURL(await r.blob());const v=await quadro(u);
-  const img=await createImageBitmap(v);v.removeAttribute('src');v.load();return{t,img}}
+  const img=document.createElement('canvas');img.width=v.videoWidth;img.height=v.videoHeight;img.getContext('2d').drawImage(v,0,0);v.removeAttribute('src');v.load();return{t,img}}
  catch(e){return{t,erro:String(e)}}
  finally{if(u)URL.revokeObjectURL(u)}}
 async function ciclo(){const g=gen,fila=[...tiles.values()],res=[];emCiclo=true;
@@ -101,7 +101,7 @@ async function ciclo(){const g=gen,fila=[...tiles.values()],res=[];emCiclo=true;
   if(g==gen)res.forEach(({t,img,erro})=>{if(img){const c=t.c;if(c.width!=img.width||c.height!=img.height){c.width=img.width;c.height=img.height}
    c.getContext('2d').drawImage(img,0,0);t.f.hidden=true;t.el.classList.remove('off')}
    else{t.f.textContent=erro;t.f.hidden=false;t.el.classList.add('off')}}); // mostra o motivo; o último quadro continua por baixo
- }finally{res.forEach(x=>x.img&&x.img.close());emCiclo=false;proxCiclo=Date.now()+(+$('#seg').value)*1000}}
+ }finally{emCiclo=false;proxCiclo=Date.now()+(+$('#seg').value)*1000}}
 setInterval(()=>{if(!document.hidden&&cur&&tiles.size&&!emCiclo&&proxCiclo<=Date.now())ciclo()},400);
 setInterval(()=>{if(!document.hidden&&cur&&cur.auth_type!='none')lista()},60000);
 $('#cdn').onchange=trocar;$('#seg').onchange=()=>{mem('seg',$('#seg').value)};$('#tam').onchange=()=>{mem('tam',$('#tam').value);tam()};
