@@ -35,6 +35,9 @@ main{padding:16px}
 .tot{background:linear-gradient(120deg,var(--a),var(--b));color:var(--ink);border-radius:4px;padding:12px 16px}
 .tot b{display:block;font-size:2.4em;line-height:1.05;font-weight:600}
 .tot span{font-size:.85em;opacity:.9}
+.tot{position:relative;overflow:hidden}
+.bar{position:absolute;left:0;right:0;bottom:0;height:.3em;background:rgba(255,255,255,.2)}
+.bar i{display:block;height:100%;width:100%;background:#fff}
 .grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:10px}
 .tile{position:relative;display:flex;flex-direction:column;gap:6px;min-height:44px;padding:12px 16px;background:linear-gradient(135deg,var(--a),var(--b));color:var(--ink);border-radius:4px;text-decoration:none}
 .tile:hover{filter:brightness(1.12)}
@@ -67,7 +70,7 @@ main{padding:16px}
 .aj .tile,.aj .tot{border-radius:0}
 .aj .lg{display:none} /* só a cor + número: o texto longo não cabe no bloco pequeno */
 .aj .totais{gap:4px;margin-bottom:4px}
-.aj .tot{padding:2px 10px;display:flex;align-items:baseline;gap:.5em}
+.aj .tot{padding:2px 10px;display:flex;align-items:baseline;gap:.5em;white-space:nowrap}
 .aj .tot b{font-size:1.6em}
 .btn[aria-pressed=true]{background:#3D71D9;border-color:#3D71D9;color:#fff}
 .estado{padding:32px 16px;text-align:center;color:var(--text-2)}
@@ -94,7 +97,10 @@ const hora=d=>d.toLocaleTimeString('pt-BR',{timeZone:TZ});
 const nprob=s=>s.streams.filter(x=>x.problem).length,nign=s=>s.streams.filter(x=>x.ignored).length; // ignorado não conta (igual à Visão geral)
 // grupo de ordenação: 0 offline, 1 com problema, 2 aguardando coleta, 3 ok, 4 desativado
 const grupo=s=>!s.enabled?4:s.status=='offline'?0:nprob(s)?1:s.status=='online'?3:2;
-let ultimoOk=null,ultimoHtml='';
+let ultimoOk=null,ultimoHtml='',tIni=Date.now();
+// relógio + último check + barra que esvazia até a próxima busca (a cada 15 s)
+function relogio(){const h=$('#hr');if(!h)return;h.textContent=hora(new Date());$('#ult').textContent='último check '+(ultimoOk?hora(ultimoOk):'—');$('#barra').style.width=Math.max(0,100-(Date.now()-tIni)/150)+'%'}
+setInterval(relogio,250);
 
 function tile(s){
   const n=nprob(s),g=grupo(s);
@@ -116,13 +122,15 @@ function desenha(d){
    <div class="tot c-wait"><b>${ativos.length}</b><span>hotéis monitorados</span></div>
    <div class="tot c-ok"><b>${on}</b><span>online</span></div>
    <div class="tot ${off?'c-off':'c-ok'}"><b>${off}</b><span>offline</span></div>
-   <div class="tot ${bad?'c-prob':'c-ok'}"><b>${bad}</b><span>${bad?'streams com problema':'nenhum stream com problema'}</span></div></div>
+   <div class="tot ${bad?'c-prob':'c-ok'}"><b>${bad}</b><span>${bad?'streams com problema':'nenhum stream com problema'}</span></div>
+   <div class="tot c-dis" aria-hidden="true"><b id="hr"></b><span id="ult"></span><div class="bar"><i id="barra"></i></div></div></div>
    <div class="grade">${d.map(tile).join('')}</div>`
    :'<p class="estado">Nenhum hotel cadastrado. Cadastre servidores no painel completo.</p>';
-  if(html!=ultimoHtml){$('#conteudo').innerHTML=html;ultimoHtml=html;ajusta()} // sem redesenhar à toa (evita piscar)
+  if(html!=ultimoHtml){$('#conteudo').innerHTML=html;ultimoHtml=html;ajusta();relogio()} // sem redesenhar à toa (evita piscar)
 }
 
 async function atualiza(){
+  tIni=Date.now();
   try{
     const r=await fetch(location.origin+'/api/overview').catch(e=>{throw `Sem conexão com a central (${e&&e.message}).`});
     if(r.status==401)throw 'Acesso negado: abra o painel completo e entre com usuário e senha.';

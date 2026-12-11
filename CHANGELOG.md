@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.13 | 2026-12-11 | Modo TV: quinto bloco com relógio, último check e barra até a próxima busca |
 | 0.14.12 | 2026-12-11 | Modo TV: laranja diz "X com problema de Y"; selo de ignorado só com o número |
 | 0.14.11 | 2026-12-11 | Modo TV: selo "N!" de ignorado alinhado embaixo à direita |
 | 0.14.10 | 2026-12-11 | Modo TV: piscada do offline em neon (brilho rosa-vermelho) no lugar da moldura branca |
@@ -36,6 +37,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.13] — 2026-12-11
+**O que:** quinto bloco nos totais: hora atual, "último check HH:MM:SS" (última busca que deu certo) e, colada embaixo, uma barra que esvazia durante os 15 s até a próxima busca.
+**Por quê:** pedido do Maicon: ver que a tela está viva e quando atualiza.
+**Arquivos:** `static/tv.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `/tv`: a hora anda, a barra esvazia em 15 s e volta cheia; ao falhar a busca, o último check fica parado.
+**Commit:** anterior `500be12`.
 
 ## [0.14.12] — 2026-12-11
 **O que:** bloco laranja mostra "3 com problema de 23" (nos dois modos). O selo amarelo de ignorado mostra só o número, sem "!".
