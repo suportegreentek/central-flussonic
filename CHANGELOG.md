@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.9 | 2026-12-11 | Modo TV: piscada do vermelho (offline) mais forte que a do laranja |
 | 0.14.8 | 2026-12-11 | Modo TV: selo de ignorado encurtado para "N!" |
 | 0.14.7 | 2026-12-11 | Modo TV ajustado: selo amarelo "ignorado" volta a aparecer |
 | 0.14.6 | 2026-12-11 | Modo TV: aviso de canal ignorado vira selo amarelo; nome em cima com todo o espaço, contadores embaixo |
@@ -32,6 +33,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.9] — 2026-12-11
+**O que:** bloco offline pisca 1x por segundo com brilho 2,2x e moldura branca (antes brilho 1,3x). O laranja continua em 1,7x.
+**Por quê:** pedido do Maicon: o vermelho chamava menos atenção que o laranja.
+**Arquivos:** `static/tv.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `/tv`: o bloco vermelho destaca mais que o laranja.
+**Commit:** anterior `fa57019`.
 
 ## [0.14.8] — 2026-12-11
 **O que:** o selo amarelo de canal ignorado mostra só "1!", "5!" (antes "1 ignorado"). A dica ao passar o mouse continua com o texto completo.
