@@ -42,15 +42,18 @@ main{padding:16px}
 .badge{align-self:flex-start;padding:2px 8px;border-radius:2px;border:1.5px solid currentColor;font-size:.7em;font-weight:700;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 .det{font-size:.85em;opacity:.92}
 .det b{font-size:1.25em}
-.t-ign .nome{padding-right:1.7em}
-.ign{position:absolute;top:.35em;right:.35em;width:1.5em;height:1.5em;border-radius:50%;background:#FADE2A;color:#111217;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1}
+.rod{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.ign{color:#FADE2A;border-color:#FADE2A} /* aviso de canal ignorado: só texto e borda amarelos, sem fundo */
 /* Ajustar à tela: tamanho da grade e da letra vêm do script (ajusta) */
 .aj{overflow:hidden}
 .aj .grade{overflow:hidden}
 .aj .tile{min-height:0;padding:.5em .7em;gap:.25em;overflow:hidden}
 .aj .det,.aj .nome{overflow:hidden;text-overflow:ellipsis}
 .aj .det{white-space:nowrap}
-.aj .nome{line-height:1.15;flex:none}
+.aj .nome{display:block;line-height:1.15;flex:1 1 0;min-height:0} /* nome em cima, ocupa o espaço que sobra, sem cortar em 2 linhas */
+.aj .rod{flex-direction:row;align-items:center;flex-wrap:nowrap;gap:.4em;min-width:0}
+.aj .rod .det{min-width:0;flex:0 1 auto}
+.aj .badge{font-size:.62em;padding:1px 5px}
 .aj .det b{font-size:1em}
 /* cor já diz online/problema: selo só no offline/desativado (e aí sem a linha de detalhe), senão o bloco estoura a altura */
 .aj .tile:not(.c-off):not(.c-dis) .badge,.aj .c-off .det,.aj .c-dis .det{display:none}
@@ -101,8 +104,8 @@ function tile(s){
     :g==2?['c-wait','Aguardando coleta','—']
     :['c-ok','Online',`${s.streams.length} streams<span class="lg">, todos normais</span>`];
   const ni=g==3?nign(s):0; // só no verde: lembrete de canal ignorado
-  const ign=ni?`<span class="ign" role="img" aria-label="${ni} canal(is) ignorado(s)" title="${ni} canal(is) ignorado(s)">!</span>`:'';
-  return `<a class="tile ${cls}${ni?' t-ign':''}"${g==1?` data-n="${n}"`:''} href="/#srv=${s.id}" title="Abrir ${esc(s.name)} no painel completo">${ign}<span class="nome">${esc(s.name)}</span><span class="badge">${est}</span><span class="det">${det}</span></a>`;
+  const ign=ni?`<span class="badge ign" title="${ni} canal(is) ignorado(s)">${ni} ignorado${ni>1?'s':''}</span>`:'';
+  return `<a class="tile ${cls}"${g==1?` data-n="${n}"`:''} href="/#srv=${s.id}" title="Abrir ${esc(s.name)} no painel completo"><span class="nome">${esc(s.name)}</span><span class="rod"><span class="badge">${est}</span><span class="det">${det}</span>${ign}</span></a>`;
 }
 
 function desenha(d){
@@ -145,10 +148,10 @@ function ajusta(){
   let bc=1,best=-1;
   for(let c=1;c<=n;c++){const r=Math.ceil(n/c),s=Math.min((W-gap*(c-1))/c/2.2,(H-gap*(r-1))/r);if(s>best){best=s;bc=c}}
   const r=Math.ceil(n/bc),h=Math.floor((H-gap*(r-1))/r),w=(W-gap*(bc-1))/bc;
-  let fs=Math.max(8,Math.min(26,h/5.2,w/11)); // ~5,2 linhas de altura: nome em 2, detalhe, folga
+  let fs=Math.max(8,Math.min(26,h/4.4,w/9)); // parte grande; o laço abaixo encolhe só até o nome inteiro e o rodapé caberem
   g.style.cssText=`grid-template-columns:repeat(${bc},minmax(0,1fr));grid-auto-rows:${h}px;gap:${gap}px;font-size:${fs.toFixed(1)}px`;
   // TV pode impor letra mínima: mede o estouro de verdade e encolhe até todo bloco caber
-  const estoura=()=>[...g.children].some(t=>t.scrollHeight>t.clientHeight+1);
+  const estoura=()=>[...g.children].some(t=>t.scrollHeight>t.clientHeight+1||t.firstElementChild.scrollHeight>t.firstElementChild.clientHeight+1||t.lastElementChild.scrollWidth>t.lastElementChild.clientWidth+1);
   while(estoura()&&fs>8){fs-=.5;g.style.fontSize=fs+'px'}
 }
 $('#aj').onclick=()=>{aj=!aj;localStorage.setItem('tvajuste',aj?'1':'0');ajusta()};
