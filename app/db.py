@@ -67,7 +67,7 @@ class DB:
                                    ("streams", "ignored", "INTEGER NOT NULL DEFAULT 0"), ("streams", "ignore_note", "TEXT"),
                                    ("streams", "ignored_at", "TEXT"),
                                    ("servers", "ssh_port", "INTEGER"), ("servers", "ssh_user", "TEXT"), ("servers", "ssh_pass_enc", "TEXT"),
-                                   ("cdns", "read_only", "INTEGER NOT NULL DEFAULT 1"), ("servers", "scheme", "TEXT"), ("servers", "host", "TEXT"), ("servers", "port", "INTEGER")):
+                                   ("cdns", "read_only", "INTEGER NOT NULL DEFAULT 1"), ("cdns", "preview_token_enc", "TEXT"), ("servers", "scheme", "TEXT"), ("servers", "host", "TEXT"), ("servers", "port", "INTEGER")):
                 if col not in [r[1] for r in self.conn.execute(f"PRAGMA table_info({tbl})")]:
                     self.conn.execute(f"ALTER TABLE {tbl} ADD COLUMN {col} {decl}")
             # migração 0.9.0: separa a URL antiga em protocolo, endereço e porta

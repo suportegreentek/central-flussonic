@@ -322,6 +322,7 @@ class CdnIn(BaseModel):
     password: Optional[str] = None      # omitido na edição = manter
     verify_tls: bool = True
     read_only: bool = True              # True = só leitura: sem botão de reiniciar canal
+    preview_token: Optional[str] = None  # token das miniaturas (?token=), separado da senha; omitido/vazio = manter
 
 
 def _cdn(cid):
@@ -332,14 +333,16 @@ def _cdn(cid):
 
 
 def _cdn_public(c):
-    return {k: v for k, v in c.items() if k != "credentials_enc"} | {"has_password": bool(c["credentials_enc"])}
+    return {k: v for k, v in c.items() if k not in ("credentials_enc", "preview_token_enc")} | {
+        "has_password": bool(c["credentials_enc"]), "has_preview_token": bool(c["preview_token_enc"])}
 
 
 def _cdn_save(b: CdnIn, old=None):
     if b.auth_type not in ("none", "basic", "bearer"):
         raise HTTPException(422, "auth_type inválido")
     esq, host, porta, base = _endpoint(b, old)
-    return (b.name, base, esq, host, porta, b.auth_type, _creds(b, old), int(b.verify_tls), int(b.read_only))
+    tok = encrypt_obj({"token": b.preview_token}) if b.preview_token else (old or {}).get("preview_token_enc")
+    return (b.name, base, esq, host, porta, b.auth_type, _creds(b, old), int(b.verify_tls), int(b.read_only), tok)
 
 
 @api.get("/cdns")
@@ -349,7 +352,7 @@ def list_cdns():
 
 @api.post("/cdns", status_code=201)
 def add_cdn(b: CdnIn):
-    cid = db.x("INSERT INTO cdns(name,base_url,scheme,host,port,auth_type,credentials_enc,verify_tls,read_only,created_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+    cid = db.x("INSERT INTO cdns(name,base_url,scheme,host,port,auth_type,credentials_enc,verify_tls,read_only,preview_token_enc,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                (*_cdn_save(b), iso(utcnow())))
     return _cdn_public(_cdn(cid))
 
@@ -357,7 +360,7 @@ def add_cdn(b: CdnIn):
 @api.put("/cdns/{cid}")
 def edit_cdn(cid: int, b: CdnIn):
     old = _cdn(cid)
-    db.x("UPDATE cdns SET name=?,base_url=?,scheme=?,host=?,port=?,auth_type=?,credentials_enc=?,verify_tls=?,read_only=?,status='unknown' WHERE id=?",
+    db.x("UPDATE cdns SET name=?,base_url=?,scheme=?,host=?,port=?,auth_type=?,credentials_enc=?,verify_tls=?,read_only=?,preview_token_enc=?,status='unknown' WHERE id=?",
          (*_cdn_save(b, old), cid))
     return _cdn_public(_cdn(cid))
 
@@ -413,7 +416,8 @@ async def cdn_preview(cid: int, name: str):
     c = _cdn(cid)
     try:
         async with httpx.AsyncClient(timeout=db.get_settings()["request_timeout_s"], verify=bool(c["verify_tls"])) as cl:
-            r = await cl.get(f"{c['base_url']}/{quote(name)}/preview.mp4")
+            tok = decrypt_obj(c["preview_token_enc"]).get("token") if c["preview_token_enc"] else None
+            r = await cl.get(f"{c['base_url']}/{quote(name)}/preview.mp4", params={"token": tok} if tok else None)
     except httpx.HTTPError:
         return JSONResponse({"error": "A CDN não respondeu a tempo."}, status_code=502)
     if r.status_code == 200 and r.content:

@@ -701,3 +701,13 @@ def test_preview_cdn_repassa_mp4_e_explica_falha(tmp_path, monkeypatch):
         assert "mp4" in c.get(f"/api/cdns/{cid}/preview/off").json()["error"]
         assert "negou" in c.get(f"/api/cdns/{cid}/preview/nega").json()["error"]
         assert "fora do ar" in c.get(f"/api/cdns/{cid}/preview/zzz").json()["error"]
+    # token das miniaturas: separado da senha, vai em ?token= e não vaza na API
+    seen = []
+    monkeypatch.setattr(m.httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(lambda rq: (seen.append(rq.url.query.decode()), httpx.Response(200, content=b"mp4"))[1]), **kw))
+    with c:
+        pub = c.put(f"/api/cdns/{cid}", json={"name": "x", "host": "x.y", "port": 80, "preview_token": "segredo123"}).json()
+        assert pub["has_preview_token"] and "segredo123" not in str(pub) and "preview_token_enc" not in pub
+        c.get(f"/api/cdns/{cid}/preview/ok")
+        c.put(f"/api/cdns/{cid}", json={"name": "x", "host": "x.y", "port": 80})  # em branco = mantém
+        c.get(f"/api/cdns/{cid}/preview/ok")
+    assert seen == ["token=segredo123", "token=segredo123"]

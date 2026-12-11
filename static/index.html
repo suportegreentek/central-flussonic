@@ -265,6 +265,8 @@ async cdns(){const d=await api('/cdns');
  <h4>Leitura dos streams (opcional)</h4><p class="mut">Em branco, a central só confere se a CDN responde. Com usuário de visualização, passa a contar os streams e os que estão com problema.</p>
  <div class="row">${campo('Autenticação','<select name="auth_type"><option value="none">Nenhuma (só disponibilidade)</option><option value="basic">Usuário e senha</option><option value="bearer">Token</option></select>')}
  ${campo('Usuário',`<input type="text" name="username" autocomplete="off" placeholder="${ec?'Em branco = manter o atual':''}">`)}${campo('Senha ou token',`<input type="password" name="password" autocomplete="new-password" placeholder="${ec&&ec.has_password?'Em branco = manter a atual':''}">`)}</div>
+ <h4>Miniaturas (opcional)</h4><p class="mut">Se a CDN exige token para ver o canal, informe aqui. É separado da senha e só vai na busca da miniatura (<span class="mono">?token=</span>).</p>
+ <div class="row">${campo('Token das miniaturas',`<input type="password" name="preview_token" autocomplete="new-password" placeholder="${ec&&ec.has_preview_token?'Em branco = manter o atual':''}">`)}</div>
  <label class="chk"><input type="checkbox" name="verify_tls" checked> Verificar certificado TLS</label>
  <label class="chk"><input type="checkbox" name="read_only" checked> Somente leitura (esconde o botão de reiniciar canal; desmarque só se o usuário tem permissão de escrita)</label>
  <div class="row"><button class="btn pri">${ec?'Salvar alterações':'Salvar CDN'}</button>${ec?'<button type="button" class="btn" id="cdcan">Cancelar edição</button>':''}</div></form></section>`;
@@ -281,7 +283,7 @@ async cdns(){const d=await api('/cdns');
  document.querySelectorAll('.cdl').forEach(b=>b.onclick=async()=>{if(await ask(`Remover a CDN ${b.dataset.n} do monitoramento?`,'Remover')){await api('/cdns/'+b.dataset.i,{method:'DELETE'});views.cdns()}});
  $('#cdf').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));
   const b={name:o.name,scheme:o.scheme,host:o.host.trim(),port:o.port?+o.port:null,auth_type:o.auth_type,verify_tls:!!o.verify_tls,read_only:!!o.read_only};
-  if(o.username||!ec)b.username=o.username;if(o.password||!ec)b.password=o.password;
+  if(o.username||!ec)b.username=o.username;if(o.password||!ec)b.password=o.password;if(o.preview_token)b.preview_token=o.preview_token;
   if(ec){await api('/cdns/'+ec.id,{method:'PUT',body:b});editCdn=null;toast('CDN atualizada.','ok')}else{await api('/cdns',{method:'POST',body:b});toast('CDN salva.','ok')}views.cdns()}},
 async events(){const q=new URLSearchParams(location.hash.slice(1));const srv=await api('/servers');
  const d=await api('/events?limit=300'+['server_id','stream','level','kind'].map(k=>q.get(k)?`&${k}=${encodeURIComponent(q.get(k))}`:'').join(''));

@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.18.0 | 2026-12-11 | CDNs: campo próprio "Token das miniaturas" (separado da senha), enviado em ?token= no preview.mp4 |
 | 0.17.5 | 2026-12-11 | Canais: fusão suave (600 ms) entre o quadro antigo e o novo |
 | 0.17.4 | 2026-12-11 | Canais: corrige erro createImageBitmap (quadro guardado em canvas) |
 | 0.17.3 | 2026-12-11 | Canais: todas as miniaturas atualizam juntas (busca em lote, tela pintada de uma vez) |
@@ -51,6 +52,18 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.18.0] — 2026-12-11
+
+**O que:** a CDN ganha o campo "Token das miniaturas", separado de usuário e senha. A central envia o valor em `?token=` ao buscar o `preview.mp4`.
+
+**Por quê:** o Maicon vai restringir as miniaturas da main com token. Antes só existia "Senha ou token" para a API, que é outra coisa.
+
+**Arquivos:** `app/db.py` (coluna `preview_token_enc`), `app/main.py` (campo, gravação criptografada, envio na busca), `static/index.html` (campo no formulário da CDN), `tests/test_monitor.py`.
+
+**Como testar:** editar a CDN, preencher o token, abrir `/canais`. Em branco ao editar mantém o token atual. A API nunca devolve o token (só `has_preview_token`). Para apagar o token ainda é preciso recriar a CDN.
+
+**Commit:** 0.18.0
 
 ## [0.17.5] — 2026-12-11
 **O que:** na tela Canais, ao chegar o quadro novo, ele aparece por fusão (opacidade 0 a 1, 600 ms) sobre o quadro antigo, em todas as miniaturas ao mesmo tempo. Cada quadro tem um segundo `<canvas>` por baixo com a imagem anterior. A primeira imagem e `prefers-reduced-motion` não têm fusão.
