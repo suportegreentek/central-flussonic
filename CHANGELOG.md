@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.17 | 2026-12-11 | Modo TV: "tic" sonoro quando um hotel fica offline; botão Som |
 | 0.14.16 | 2026-12-11 | Modo TV ajustado: totais com largura do texto, sem cortar "check" e "streams com problema" |
 | 0.14.15 | 2026-12-11 | Modo TV: bloco do relógio vira o primeiro da esquerda; setinha volta ao canto direito |
 | 0.14.14 | 2026-12-11 | Modo TV ajustado: "check" do quinto bloco não corta; setinha vai para a esquerda |
@@ -40,6 +41,14 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.17] — 2026-12-11
+**O que:** quando uma busca mostra um hotel offline que não estava offline na busca anterior, toca um "tic" curto (beep de 60 ms gerado no navegador, sem arquivo de som). Botão "Som ligado/desligado" no topo, escolha salva no navegador (localStorage `tvsom`). A primeira carga da página não apita.
+**Por quê:** pedido do Maicon: aviso sonoro para hotel novo offline.
+**Limite:** o navegador só libera som depois de uma tecla ou clique na página; sem isso fica mudo. [H] vale para o navegador da TV.
+**Arquivos:** `static/tv.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `/tv`, apertar uma tecla, derrubar um hotel de teste: toca o tic. Não testado na TV real.
+**Commit:** anterior `097c3f5`.
 
 ## [0.14.16] — 2026-12-11
 **O que:** no ajustado a linha de totais é flex e cada bloco tem a largura do seu texto (o que sobra é repartido), em vez de 5 colunas iguais.

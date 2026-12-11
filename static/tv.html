@@ -83,7 +83,7 @@ main{padding:16px}
 <header class="top">
 <div class="brand"><i aria-hidden="true"></i><div>Greentek<small>Painel TV · hotéis</small></div></div>
 <span class="mut mono" id="stamp"></span><span class="mut mono">v{{VERSAO}}</span>
-<button class="btn" id="aj" type="button" aria-pressed="false">Ajustar à tela</button><button class="btn" id="fs" type="button">Tela cheia</button>
+<button class="btn" id="som" type="button" aria-pressed="true">Som</button><button class="btn" id="aj" type="button" aria-pressed="false">Ajustar à tela</button><button class="btn" id="fs" type="button">Tela cheia</button>
 <a class="btn" href="/graficos">Gráficos</a><a class="btn" href="/">Painel completo</a>
 </header>
 <button id="seta" type="button" aria-label="Mostrar ou esconder a barra">▾</button>
@@ -101,6 +101,14 @@ const nprob=s=>s.streams.filter(x=>x.problem).length,nign=s=>s.streams.filter(x=
 const grupo=s=>!s.enabled?4:s.status=='offline'?0:nprob(s)?1:s.status=='online'?3:2;
 let ultimoOk=null,ultimoHtml='',tIni=Date.now();
 // relógio + último check + barra que esvazia até a próxima busca (a cada 15 s)
+// "tic" quando um hotel passa a offline. O navegador só libera o som depois de uma tecla/clique na página (abre)
+let som=localStorage.getItem('tvsom')!='0',ac=null,offAnt=null;
+const novoAc=()=>{if(!ac)try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}if(ac&&ac.state=='suspended')ac.resume()};
+function tic(){if(!som||!ac)return;try{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='square';o.frequency.value=1600;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.06);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.07)}catch(e){}}
+addEventListener('click',()=>som&&novoAc());addEventListener('keydown',()=>som&&novoAc());
+function rotuloSom(){$('#som').setAttribute('aria-pressed',som);$('#som').textContent=som?'Som ligado':'Som desligado'}
+$('#som').onclick=()=>{som=!som;localStorage.setItem('tvsom',som?'1':'0');rotuloSom();if(som){novoAc();tic()}};
+rotuloSom();
 function relogio(){const h=$('#hr');if(!h)return;h.textContent=hora(new Date());$('#ult').innerHTML='<span class="lg">último </span>check '+(ultimoOk?hora(ultimoOk):'—');$('#barra').style.width=Math.max(0,100-(Date.now()-tIni)/150)+'%'}
 setInterval(relogio,250);
 
@@ -119,6 +127,9 @@ function tile(s){
 function desenha(d){
   const ativos=d.filter(s=>s.enabled),on=ativos.filter(s=>s.status=='online').length,off=ativos.filter(s=>s.status=='offline').length;
   const bad=ativos.reduce((a,s)=>a+nprob(s),0);
+  const offIds=new Set(ativos.filter(s=>s.status=='offline').map(s=>s.id));
+  if(offAnt&&[...offIds].some(i=>!offAnt.has(i)))tic(); // só quem acabou de cair; a 1ª carga não apita
+  offAnt=offIds;
   d.sort((a,b)=>grupo(a)-grupo(b)||nprob(b)-nprob(a)||a.name.localeCompare(b.name,'pt-BR'));
   const html=d.length?`<div class="totais">
    <div class="tot c-dis" aria-hidden="true"><b id="hr"></b><span id="ult"></span><div class="bar"><i id="barra"></i></div></div>
