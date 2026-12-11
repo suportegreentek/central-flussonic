@@ -91,7 +91,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 **30-2 Critérios de problema.** Estado indicando erro, bitrate zero ou ausente, ou atraso acima do limite configurado.
 
-**30-2a Fonte com erro.** Se `stats.source_error` vem preenchido (ex.: `timeout`, visto no HBO do Verano quando a fonte oscilava), o stream é problema mesmo com `alive=true`. Motivo: `fonte com erro: <valor>`. `[C]` campo visto em servidor 23.01 real.
+**30-2a Fonte com erro.** Se `stats.source_error` vem preenchido (ex.: `timeout`, visto no HBO do Verano quando a fonte oscilava), o stream é problema mesmo com `alive=true`. Motivo: `fonte com erro: <valor>`. Tratamento próprio: espera o **dobro** das verificações da persistência antes de reiniciar, reinicia **uma vez**; se depois do reinício a fonte continua com erro, suspende o reinício automático daquele canal e gera o evento `supplier_problem` ("provável problema do fornecedor"). A suspensão some quando o canal se recupera. `[C]` campo visto em servidor 23.01 real.
 
 **30-2b Canal sem fonte.** `alive=false` e bitrate zero já contam como problema, passam pela persistência e pelo reinício automático (30-3).
 
@@ -167,7 +167,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 ## 80 — Testes e simulação
 
-**80-1 Testes automáticos.** `.venv/bin/python -m pytest -q` (34 testes: detecção, persistência, limites, reinício por versão, mascaramento, criptografia, versão visível).
+**80-1 Testes automáticos.** `.venv/bin/python -m pytest -q` (35 testes: detecção, persistência, limites, reinício por versão, mascaramento, criptografia, versão visível).
 
 **80-1a Isolamento.** `tests/conftest.py` manda o banco e a chave de criptografia dos testes para uma pasta temporária, apagada ao final. Os testes **nunca** tocam em `data/` (o banco de verdade); há um teste que garante isso. Antes da 0.6.0 não era assim: rodar `pytest` dentro de `/opt/central-flussonic` usava o banco real e podia apagar servidores cadastrados.
 
@@ -178,7 +178,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 ## 90 — Problemas conhecidos
 
 - API degradada (30-7) só lê canais que a central já conhecia; num servidor novo com a lista quebrando, nenhum canal aparece até a lista voltar.
-- `stats.source_error` pode reiniciar stream automaticamente quando a fonte do fornecedor oscila; reinício não resolve problema de fonte. Se incomodar, usar "Ignorar" no canal ou desligar o reinício automático do servidor.
+- `stats.source_error`: o reinício automático acontece no máximo uma vez por episódio (ver 30-2a); o resto é aviso ao Maicon, que cobra o fornecedor.
 
 ### Material de aprendizado
 

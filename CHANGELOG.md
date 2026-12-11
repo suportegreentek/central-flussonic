@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.11.1 | 2026-12-11 | Fonte com erro: espera o dobro, reinicia uma vez e avisa "problema do fornecedor" |
 | 0.11.0 | 2026-12-11 | API degradada (lista 5xx) não vira servidor offline; fonte com erro é problema; perfil legacy fora do automático; pasta aprendizado/ |
 | 0.6.0 | 2026-11-07 | Ignorar stream com problema conhecido (sem contagem, alerta ou reinício) |
 | 0.5.0 | 2026-11-07 | Visão geral com servidores recolhidos e contador de problemas |
@@ -18,6 +19,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.11.1] — 2026-12-11
+**O que:** quando o único problema do stream é `source_error`, a central espera o dobro de verificações antes de reiniciar, reinicia uma vez e, se a fonte continuar com erro, suspende o reinício automático e emite `supplier_problem` ("provável problema do fornecedor").
+**Por quê:** reinício não resolve fonte ruim do fornecedor e derruba o canal à toa; pedido do Maicon.
+**Arquivos:** `app/monitor.py`, `tests/test_monitor.py`, `DOCUMENTACAO.md`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `pytest -q` (35 passam), em especial `test_fonte_com_erro_reinicia_uma_vez_depois_avisa_fornecedor_e_para`.
+**Commit:** anterior `ad69f95`.
 
 ## [0.11.0] — 2026-12-11
 **O que:** (1) se a lista de streams da API v3 responde 5xx, o servidor continua online e a central lê canal por canal (evento `api_degraded`/`api_recovered`); (2) `stats.source_error` preenchido passa a ser motivo de problema; (3) modo automático não tenta mais o perfil `legacy`; (4) entra a pasta `aprendizado/` (conceitos, comandos, logs e casos Trianon/Verano).

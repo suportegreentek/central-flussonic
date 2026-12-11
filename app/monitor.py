@@ -193,6 +193,13 @@ class Monitor:
                 if (now - dbm.parse_iso(last_restart)).total_seconds() >= st["verify_after_s"]:
                     if not problem:
                         await self.emit("info", "restart_ok", "Stream normalizado após reinício", s, ns.name)
+                    elif self.source_only(reasons):
+                        # Reiniciar não resolve fonte ruim: já tentou uma vez, para de insistir e avisa.
+                        gave_up = 1
+                        await self.emit("warning", "supplier_problem",
+                                        f"A fonte continua com erro ({', '.join(reasons)}) depois de 1 reinício. "
+                                        "Reinício automático suspenso; o problema provavelmente é do fornecedor.", s, ns.name,
+                                        {"reasons": reasons})
                     else:
                         await self.emit("warning", "restart_failed", f"Stream continua com problema após reinício: {', '.join(reasons)}", s, ns.name)
                     pending = 0
@@ -216,8 +223,14 @@ class Monitor:
             (s["id"], ns.name, ns.status, ns.bitrate, ns.lag_s, ns.uptime_s, int(problem), json.dumps(reasons), bad,
              alerted, gave_up, last_restart, pending, json.dumps(ns.raw), dbm.iso(now)))
 
-        if problem and not ignored and bad >= st["persistence_checks"] and self.auto_enabled(s, row):
+        # Problema só de fonte espera o dobro de verificações antes de reiniciar (muitas vezes volta sozinho).
+        need = st["persistence_checks"] * (2 if self.source_only(reasons) else 1)
+        if problem and not ignored and bad >= need and self.auto_enabled(s, row):
             await self.maybe_restart(s, ns, adapter, st, reasons, last_restart, gave_up)
+
+    @staticmethod
+    def source_only(reasons):
+        return bool(reasons) and all(r.startswith("fonte com erro") for r in reasons)
 
     @staticmethod
     def auto_enabled(s, row):

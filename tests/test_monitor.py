@@ -577,3 +577,20 @@ def test_fonte_com_erro_e_problema_mesmo_com_stream_vivo():
     assert n.source_error == "timeout"
     assert evaluate(n, 60) == ["fonte com erro: timeout"]
     assert evaluate(normalize({"name": "x", "stats": {"alive": True, "bitrate": 2000}}, PROFILES["v3"]), 60) == []
+
+
+def test_fonte_com_erro_reinicia_uma_vez_depois_avisa_fornecedor_e_para():
+    n = ns(); n.source_error = "timeout"
+    a = FakeAdapter([n])
+    db, m, clk = setup(a)
+    async def go():
+        for _ in range(5): await m.poll_all()
+        assert a.restarted == []          # espera o dobro das verificações (3 x 2)
+        await m.poll_all()
+        assert a.restarted == ["ch1"]
+        clk.adv(3600); await m.poll_all()  # verifica o resultado: continua com erro
+        clk.adv(3600); await m.poll_all(); await m.poll_all()
+    run(go())
+    assert a.restarted == ["ch1"]          # não reiniciou de novo
+    kinds = [e["kind"] for e in db.q("SELECT kind FROM events ORDER BY id")]
+    assert kinds.count("supplier_problem") == 1 and "restart_failed" not in kinds
