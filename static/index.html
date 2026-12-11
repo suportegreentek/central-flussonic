@@ -113,14 +113,15 @@ a{color:var(--color-brand-green-500)}
 <div id="toast" role="status" aria-live="polite"></div>
 <dialog id="dlg"><p id="dmsg"></p><label class="fld" id="dnotew" hidden><span>Motivo (opcional)</span><input type="text" id="dnote" maxlength="200" placeholder="ex.: fonte fora do ar, aguardando operadora" autocomplete="off"></label><form method="dialog" class="row"><button class="btn" value="no">Cancelar</button><button class="btn pri" id="dok" value="yes">Confirmar</button></form></dialog>
 <script>
-const TZ='America/Sao_Paulo',$=s=>document.querySelector(s);
+// navegador de TV às vezes não tem a base de fusos: toLocale* com timeZone lança RangeError; aí usa a hora local do aparelho
+const TZ=(()=>{try{new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});return 'America/Sao_Paulo'}catch(e){return undefined}})(),$=s=>document.querySelector(s);
 const fmt=t=>t?new Date(t).toLocaleString('pt-BR',{timeZone:TZ}):'-';
 const dur=s=>s==null?'-':s<60?Math.round(s)+'s':s<3600?Math.round(s/60)+'min':s<86400?(s/3600).toFixed(1)+'h':Math.floor(s/86400)+'d '+Math.floor(s%86400/3600)+'h';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let tt;function toast(m,k){const t=$('#toast');t.textContent=m;t.className=k||'';t.style.display='block';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',5000)}
 function ask(msg,ok='Confirmar',nota=false){return new Promise(r=>{$('#dmsg').textContent=msg;$('#dok').textContent=ok;$('#dnotew').hidden=!nota;$('#dnote').value='';const d=$('#dlg');d.onclose=()=>r(d.returnValue=='yes');d.showModal()})}
 const askNota=async(msg,ok)=>{const sim=await ask(msg,ok,true);return sim?($('#dnote').value||''):null};
-async function api(p,o={}){let r;try{r=await fetch('/api'+p,{headers:{'Content-Type':'application/json'},...o,body:o.body&&JSON.stringify(o.body)})}catch{toast('Sem conexão com a central. Tente novamente.','erro');throw 0}
+async function api(p,o={}){let r;try{r=await fetch(location.origin+'/api'+p,{headers:{'Content-Type':'application/json'},...o,body:o.body&&JSON.stringify(o.body)})}catch{toast('Sem conexão com a central. Tente novamente.','erro');throw 0}
  if(!r.ok){toast('Erro: '+(await r.text()).slice(0,200),'erro');throw 0}return r.status==204?null:r.json()}
 const stc=(n,t)=>`<div class="est"><span class="mono">${esc(n)}</span>${t?`<div class="mut tit">${esc(t)}</div>`:''}</div>`;
 const tg=s=>Object.entries(s.tags||{}).filter(([k])=>k!='hotel').map(([,v])=>v).join(' · '); // o nome já é o hotel

@@ -57,7 +57,8 @@ main{padding:16px}
 <div id="conteudo" aria-live="polite"><p class="estado">Carregando…</p></div>
 </main>
 <script>
-const TZ='America/Sao_Paulo',$=s=>document.querySelector(s);
+// navegador de TV às vezes não tem a base de fusos: toLocale* com timeZone lança RangeError; aí usa a hora local do aparelho
+const TZ=(()=>{try{new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});return 'America/Sao_Paulo'}catch(e){return undefined}})(),$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hora=d=>d.toLocaleTimeString('pt-BR',{timeZone:TZ});
 const nprob=s=>s.streams.filter(x=>x.problem).length; // ignorado não conta (igual à Visão geral)
@@ -91,14 +92,14 @@ function desenha(d){
 
 async function atualiza(){
   try{
-    const r=await fetch('/api/overview');
+    const r=await fetch(location.origin+'/api/overview').catch(e=>{throw `Sem conexão com a central (${e&&e.message}).`});
     if(r.status==401)throw 'Acesso negado: abra o painel completo e entre com usuário e senha.';
     if(!r.ok)throw `A central respondeu com erro (${r.status}).`;
     desenha(await r.json());ultimoOk=new Date();
     $('#aviso').hidden=true;$('#stamp').textContent='atualizado '+hora(ultimoOk);
   }catch(e){
     // dados antigos continuam na tela, mas com aviso claro: tela parada não pode parecer saudável
-    const m=typeof e=='string'?e:'Sem conexão com a central.';
+    const m=typeof e=='string'?e:`Erro ao montar a tela (${e&&e.name}: ${e&&e.message}).`;
     $('#aviso').textContent=m+(ultimoOk?` Dados na tela são de ${hora(ultimoOk)}.`:'');$('#aviso').hidden=false;
     if(!ultimoOk)$('#conteudo').innerHTML='<p class="estado">Não foi possível carregar os hotéis. Nova tentativa em 15 s.</p>';
   }

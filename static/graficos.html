@@ -99,7 +99,8 @@ main{padding:8px 12px 16px}
 </main>
 <div id="tip" role="tooltip"></div>
 <script>
-const TZ='America/Sao_Paulo',$=s=>document.querySelector(s);
+// navegador de TV às vezes não tem a base de fusos: toLocale* com timeZone lança RangeError; aí usa a hora local do aparelho
+const TZ=(()=>{try{new Date().toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});return 'America/Sao_Paulo'}catch(e){return undefined}})(),$=s=>document.querySelector(s);
 // paleta clássica do Grafana (tema escuro) + tons escuros para fundos de stat
 const G={green:'#73BF69',yellow:'#FADE2A',orange:'#FF9830',red:'#F2495C',blue:'#5794F2',purple:'#B877D9',ok:'#37872D',
   grid:'rgba(204,204,220,.08)',axis:'rgba(204,204,220,.65)',panel:'#181b1f'};
@@ -253,12 +254,12 @@ function desenha(){const d=D,t=d.totais,ativos=d.hoteis.filter(h=>h.ativo),S=k=>
 async function atualiza(){
   document.querySelectorAll('[data-p]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==per));
   const pedido=per;
-  try{const r=await fetch('/api/stats?periodo='+pedido);
+  try{const r=await fetch(location.origin+'/api/stats?periodo='+pedido).catch(e=>{throw `Sem conexão com a central (${e&&e.message}).`});
     if(r.status==401)throw 'Acesso negado: abra o painel completo e entre com usuário e senha.';
     if(!r.ok)throw `A central respondeu com erro (${r.status}).`;
     const j=await r.json();if(pedido!=per)return; // trocou de período enquanto carregava
     D=j;ultimoOk=new Date();esconde();desenha();$('#aviso').hidden=true;$('#stamp').textContent='atualizado '+hora(ultimoOk);
-  }catch(e){const m=typeof e=='string'?e:'Sem conexão com a central.';
+  }catch(e){const m=typeof e=='string'?e:`Erro ao montar a tela (${e&&e.name}: ${e&&e.message}).`;
     $('#aviso').textContent=m+(ultimoOk&&D?` Gráficos na tela são de ${hora(ultimoOk)}.`:'');$('#aviso').hidden=false;
     if(!D)$('#conteudo').innerHTML='<p class="estado">Não foi possível carregar os gráficos. Nova tentativa em 1 minuto.</p>'}
 }

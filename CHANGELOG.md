@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.1 | 2026-12-11 | Telas em navegador de TV: API pedida sem as credenciais do endereço, fuso com reserva, aviso com o erro real |
 | 0.14.0 | 2026-12-11 | Gráficos e Modo TV no estilo Grafana; períodos 1 h, 24 h, 7 d, 30 d e Tudo; estado de cada hotel no tempo |
 | 0.13.0 | 2026-12-11 | Tela Gráficos (`/graficos`): tendência, horário, rankings, resultado do reinício e tempo offline |
 | 0.12.0 | 2026-12-11 | Modo TV: mosaico de todos os hotéis em tela própria (`/tv`) |
@@ -24,6 +25,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.1] — 2026-12-11
+**O que:** Modo TV, Gráficos e painel pedem a API pelo endereço do servidor (`location.origin`), sem o usuário e a senha que estiverem no endereço da página. Se o navegador não tiver a base de fusos horários, as horas usam o relógio do aparelho em vez de quebrar a tela. O aviso "Sem conexão com a central" aparece só quando a central não responde; outro erro mostra "Erro ao montar a tela (tipo: mensagem)".
+**Por quê:** no navegador embutido da TV o Modo TV mostrava "Sem conexão com a central". O aviso cobria qualquer erro do script, não só rede. Os hotéis nem chegaram a aparecer, então a falha foi no `fetch`. Suspeita [H]: endereço aberto como `http://usuario:senha@IP:8000/tv`. Navegador baseado em Chrome recusa `fetch` relativo numa página com credenciais no endereço (TypeError). Reserva do fuso: navegador de TV pode não ter America/Sao_Paulo. O aviso agora traz o texto do erro.
+**Arquivos:** `static/tv.html`, `static/graficos.html`, `static/index.html`, `DOCUMENTACAO.md`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `pytest -q`. Abrir `/tv` no navegador da TV: deve carregar ou mostrar o erro real no aviso vermelho.
+**Commit:** anterior `28649eb`.
 
 ## [0.14.0] — 2026-12-11
 **O que:** Gráficos e Modo TV refeitos no estilo Grafana (tema escuro, cores fortes, degradês, fora dos tokens do DESIGN.md por decisão do Maicon; exceção anotada no DESIGN.md 4.8). Gráficos: períodos 1 h, 24 h, 7 dias, 30 dias e Tudo, cada um com seu tamanho de ponto; stats com fundo colorido; medidores de disponibilidade e de reinício resolvido; novo gráfico de hotéis offline; novo painel "Estado de cada hotel ao longo do período" (uma linha por hotel, uma célula por ponto); rankings em barra com degradê; `/graficos#7d` abre já no período. Modo TV: blocos e totais com fundo na cor do estado, offline pulsando. `GET /api/stats` passa a receber `periodo` no lugar de `dias`, com contagens agrupadas no SQLite (30 dias: de ~3,7 s para ~1,2 s no CT).
