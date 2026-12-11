@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greentek · Gráficos</title>
+<style>
+:root{
+  --color-brand-green-400:#B7E27F;--color-brand-green-500:#A3D168;
+  --color-neutral-700:#363636;--color-neutral-800:#272727;--color-neutral-900:#1C1C1C;--color-neutral-950:#101010;
+  --color-danger-500:#E15B64;--color-warning-500:#E5B84B;--color-success-500:#7FBF45;--color-info-500:#6AA7C8;
+  --bg-app:var(--color-neutral-950);--bg-surface:var(--color-neutral-900);--bg-surface-2:var(--color-neutral-800);
+  --border:var(--color-neutral-700);--border-focus:var(--color-brand-green-500);
+  --text-primary:#FFFFFF;--text-secondary:#D0D0D0;--text-tertiary:#A8A8A8;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:clamp(14px,0.45vw + 9px,22px)/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg-app);color:var(--text-primary);overflow-x:hidden}
+:focus-visible{outline:2px solid var(--border-focus);outline-offset:2px}
+.mono{font-family:var(--mono)}
+.mut{color:var(--text-tertiary)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 16px;background:var(--bg-surface);border-bottom:1px solid var(--border)}
+.brand{font-weight:600;flex:1 1 10em;min-width:0}
+.brand small{display:block;font-weight:400;font-size:.75em;color:var(--text-tertiary)}
+.top .mono{font-size:.8em}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 14px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-primary);font:inherit;font-size:.8em;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--bg-surface-2)}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{min-height:44px;min-width:44px;padding:8px 12px;border:0;border-right:1px solid var(--border);background:transparent;color:var(--text-secondary);font:inherit;font-size:.8em;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--bg-surface-2);color:var(--text-primary);box-shadow:inset 0 -2px 0 var(--color-brand-green-500)}
+main{padding:8px}
+.aviso{margin:0 0 8px;padding:12px 16px;border:1px solid var(--color-danger-500);border-radius:4px;color:var(--color-danger-500);font-weight:600}
+.aviso[hidden]{display:none}
+/* grade de painéis (estilo Grafana): 1 coluna no celular, 12 no desktop */
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.p{background:var(--bg-surface);border:1px solid var(--border);border-radius:4px;padding:8px 12px 12px;min-width:0;grid-column:span 2;display:flex;flex-direction:column}
+.p.stat{grid-column:span 1}
+.p h3{margin:0 0 8px;font-size:.8em;font-weight:600;color:var(--text-secondary);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.p h3 .seg{margin-left:auto}
+.p h3 .seg button{min-height:36px;font-size:.9em}
+.p .sub{font-size:.75em;color:var(--text-tertiary);margin:-4px 0 8px}
+.val{font-size:2em;font-weight:600;line-height:1.1}
+.cap{font-size:.75em;color:var(--text-tertiary)}
+.spark{display:block;width:100%;height:32px;margin-top:6px}
+.chart{position:relative;width:100%;height:180px}
+.chart.alto{height:220px}
+.chart svg{display:block;width:100%;height:100%}
+@media(min-width:768px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}.p{grid-column:span 6}.p.stat{grid-column:span 2}.p.meio{grid-column:span 3}.p.terco{grid-column:span 2}}
+@media(min-width:1024px){.grid{grid-template-columns:repeat(12,minmax(0,1fr))}.p.stat{grid-column:span 2}.p.terco{grid-column:span 4}.p.meio{grid-column:span 6}}
+/* barras horizontais em HTML (rankings) */
+.rk{display:flex;flex-direction:column;gap:6px}
+.rk-l{display:grid;grid-template-columns:minmax(0,38%) 1fr auto;gap:8px;align-items:center;font-size:.8em;min-height:24px;cursor:default}
+.rk-l:hover{background:var(--bg-surface-2)}
+.rk-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text-secondary)}
+.rk-t{height:16px;display:flex;align-items:center}
+.rk-b{height:16px;background:var(--color-info-500);border-radius:0 4px 4px 0;min-width:2px}
+.rk-v{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;color:var(--text-primary)}
+.segbar{display:flex;gap:2px;height:28px;margin:4px 0 8px}
+.segbar div{border-radius:4px;color:#1C1C1C;font-size:.75em;font-weight:600;display:flex;align-items:center;padding-left:6px;white-space:nowrap;overflow:hidden}
+.thin{display:flex;gap:2px;height:8px}
+.thin div{border-radius:4px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:.75em;color:var(--text-secondary);margin-bottom:8px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.vazio{color:var(--text-tertiary);font-size:.85em;padding:16px 0}
+#tip{position:fixed;z-index:10;pointer-events:none;background:var(--bg-surface-2);border:1px solid var(--border);border-radius:4px;padding:6px 10px;font-size:.8em;color:var(--text-primary);display:none;max-width:260px}
+#tip b{font-weight:600}
+.estado{padding:32px 16px;text-align:center;color:var(--text-secondary)}
+@media (prefers-reduced-motion:no-preference){.btn,.seg button{transition:background .15s}}
+</style></head><body>
+<header class="top">
+<div class="brand">Greentek<small>Gráficos · hotéis</small></div>
+<div class="seg" role="group" aria-label="Período"><button type="button" data-d="7">7 dias</button><button type="button" data-d="30">30 dias</button></div>
+<span class="mut mono" id="stamp"></span><span class="mut mono">v{{VERSAO}}</span>
+<button class="btn" id="fs" type="button">Tela cheia</button>
+<a class="btn" href="/tv">Modo TV</a><a class="btn" href="/">Painel completo</a>
+</header>
+<main>
+<p class="aviso" id="aviso" role="alert" hidden></p>
+<div id="conteudo" aria-live="polite"><p class="estado">Carregando…</p></div>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+const TZ='America/Sao_Paulo',$=s=>document.querySelector(s);
+const C={info:'#6AA7C8',ok:'#7FBF45',warn:'#E5B84B',bad:'#E15B64',grid:'#363636',txt:'#A8A8A8',surf:'#1C1C1C'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=n=>Number(n).toLocaleString('pt-BR');
+const pct=n=>n==null?'—':n.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+const eixo=n=>n>=10000?nf(Math.round(n/1000))+' mil':nf(n);
+const diaBR=d=>d.slice(8,10)+'/'+d.slice(5,7);
+const hora=d=>d.toLocaleTimeString('pt-BR',{timeZone:TZ});
+const SVG=(w,h,inner,label)=>`<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${esc(label)}">${inner}</svg>`;
+let dias=+(sessionStorage.getItem('gdias')||7),metr=sessionStorage.getItem('gmetr')||'problemas',D=null,ultimoOk=null;
+
+// dicas (tooltip) compartilhadas
+const tip=$('#tip');
+function mostra(e,html){tip.innerHTML=html;tip.style.display='block';const r=tip.getBoundingClientRect();
+  let x=e.clientX+14,y=e.clientY+14;if(x+r.width>innerWidth-4)x=e.clientX-r.width-14;if(y+r.height>innerHeight-4)y=e.clientY-r.height-14;tip.style.left=Math.max(4,x)+'px';tip.style.top=Math.max(4,y)+'px'}
+const esconde=()=>tip.style.display='none';
+
+// escala com números redondos (0 / 200 / 400 …)
+function ticks(max){if(max<=0)return[0,1];const raw=max/4,p=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(m=>m*p).find(s=>s>=raw);const out=[];for(let v=0;v<=Math.ceil(max/st)*st+1e-9;v+=st)out.push(v);return out}
+
+// linha + área clara, cursor de leitura no hover
+function linha(el,pts,nome){
+  const w=el.clientWidth,h=el.clientHeight,l=44,r=12,t=8,b=22,n=pts.length,tk=ticks(Math.max(...pts.map(p=>p.v))),top=tk.at(-1);
+  const x=i=>l+(n<2?(w-l-r)/2:i*(w-l-r)/(n-1)),y=v=>t+(h-t-b)*(1-v/top);
+  const passo=Math.ceil(n/6);
+  let g=tk.map(v=>`<line x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}" stroke="${C.grid}" stroke-width="1"/><text x="${l-6}" y="${y(v)+4}" fill="${C.txt}" font-size="11" text-anchor="end">${eixo(v)}</text>`).join('');
+  g+=pts.map((p,i)=>(i%passo==0||i==n-1)&&!(i!=n-1&&n-1-i<passo/2)?`<text x="${x(i)}" y="${h-6}" fill="${C.txt}" font-size="11" text-anchor="${i==n-1?'end':i==0?'start':'middle'}">${p.x}</text>`:'').join('');
+  const d=pts.map((p,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join('');
+  g+=`<path d="${d}L${x(n-1)},${y(0)}L${x(0)},${y(0)}Z" fill="${C.info}" fill-opacity=".1"/><path d="${d}" fill="none" stroke="${C.info}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  g+=`<circle cx="${x(n-1)}" cy="${y(pts[n-1].v)}" r="4" fill="${C.info}" stroke="${C.surf}" stroke-width="2"/>`;
+  g+=`<g class="cur" visibility="hidden"><line y1="${t}" y2="${h-b}" stroke="${C.txt}" stroke-width="1"/><circle r="5" fill="${C.info}" stroke="${C.surf}" stroke-width="2"/></g><rect x="${l}" y="0" width="${w-l-r}" height="${h}" fill="transparent"/>`;
+  el.innerHTML=SVG(w,h,g,`${nome}: ${pts.map(p=>p.x+' '+p.v).join(', ')}`);
+  const cur=el.querySelector('.cur'),[ln,dot]=cur.children;
+  el.querySelector('rect').onpointermove=e=>{const bx=el.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round((e.clientX-bx.left-l)/((w-l-r)/Math.max(1,n-1)))));
+    ln.setAttribute('x1',x(i));ln.setAttribute('x2',x(i));dot.setAttribute('cx',x(i));dot.setAttribute('cy',y(pts[i].v));cur.setAttribute('visibility','visible');
+    mostra(e,`<b>${pts[i].x}</b>${pts[i].nota||''}<br>${nf(pts[i].v)} ${nome}`)};
+  el.querySelector('rect').onpointerleave=()=>{cur.setAttribute('visibility','hidden');esconde()};
+}
+
+// colunas (problemas por hora do dia), valor só no pico
+function colunas(el,vals){
+  const w=el.clientWidth,h=el.clientHeight,l=44,r=8,t=18,b=22,n=vals.length,tk=ticks(Math.max(...vals)),top=tk.at(-1);
+  const band=(w-l-r)/n,bw=Math.min(24,band-2),y=v=>t+(h-t-b)*(1-v/top),pico=vals.indexOf(Math.max(...vals));
+  let g=tk.map(v=>`<line x1="${l}" x2="${w-r}" y1="${y(v)}" y2="${y(v)}" stroke="${C.grid}"/><text x="${l-6}" y="${y(v)+4}" fill="${C.txt}" font-size="11" text-anchor="end">${eixo(v)}</text>`).join('');
+  vals.forEach((v,i)=>{const cx=l+band*i+band/2,x0=cx-bw/2,y0=y(v),yb=y(0),rr=Math.min(4,bw/2,yb-y0);
+    g+=v>0?`<path d="M${x0},${yb}V${y0+rr}Q${x0},${y0} ${x0+rr},${y0}H${x0+bw-rr}Q${x0+bw},${y0} ${x0+bw},${y0+rr}V${yb}Z" fill="${C.info}"/>`:'';
+    if(i%3==0)g+=`<text x="${cx}" y="${h-6}" fill="${C.txt}" font-size="11" text-anchor="middle">${i}h</text>`;
+    if(i==pico&&v>0)g+=`<text x="${cx}" y="${y0-5}" fill="#D0D0D0" font-size="11" text-anchor="middle">${nf(v)}</text>`;
+    g+=`<rect data-i="${i}" x="${l+band*i}" y="${t}" width="${band}" height="${h-t-b}" fill="transparent"/>`});
+  el.innerHTML=SVG(w,h,g,'Problemas por hora do dia: '+vals.map((v,i)=>i+'h '+v).join(', '));
+  el.querySelectorAll('rect[data-i]').forEach(rc=>{rc.onpointermove=e=>{const i=+rc.dataset.i;mostra(e,`<b>${i}h às ${i}h59</b><br>${nf(vals[i])} problemas`)};rc.onpointerleave=esconde});
+}
+
+function spark(vals){if(vals.length<2)return'';const w=200,h=32,mx=Math.max(...vals)||1,x=i=>i*w/(vals.length-1),y=v=>h-2-(h-4)*v/mx;
+  const d=vals.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}L${w},${h}L0,${h}Z" fill="${C.info}" fill-opacity=".1"/><path d="${d}" fill="none" stroke="${C.info}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`}
+
+const stat=(rot,val,cap,sp)=>`<section class="p stat"><h3>${rot}</h3><div class="val">${val}</div><div class="cap">${cap}</div>${sp||''}</section>`;
+
+function ranking(lista,campo,fmt){if(!lista.length||!lista[0][campo])return '<p class="vazio">Nada registrado neste período.</p>';const mx=lista[0][campo];
+  return `<div class="rk">${lista.map(h=>`<div class="rk-l" data-id="${h.id}"><span class="rk-n">${esc(h.name)}</span><span class="rk-t"><span class="rk-b" style="width:${(100*h[campo]/mx).toFixed(1)}%"></span></span><span class="rk-v">${fmt(h[campo])}</span></div>`).join('')}</div>`}
+const dica=h=>`<b>${esc(h.name)}</b><br>${nf(h.problemas)} problemas · ${nf(h.reinicios)} reinícios<br>${nf(h.quedas)} quedas · ${nf(h.horas_offline)} h offline<br>Disponibilidade ${pct(h.disponibilidade)}`;
+
+const RES=[['ok','Resolveu',C.ok],['falhas','Continuou com problema',C.warn],['erros','Erro ao reiniciar',C.bad]];
+function segbar(h,alto){const tot=RES.reduce((a,[k])=>a+h[k],0);if(!tot)return '';
+  return `<div class="${alto?'segbar':'thin'}">${RES.filter(([k])=>h[k]).map(([k,n,c])=>{const p=100*h[k]/tot;return `<div style="flex:${h[k]} 0 0;background:${c}" title="${n}: ${nf(h[k])} (${pct(p)})">${alto&&p>=8?pct(p):''}</div>`}).join('')}</div>`}
+
+function desenha(){const d=D,t=d.totais,ativos=d.hoteis.filter(h=>h.ativo),hoje=d.serie.at(-1).dia;
+  const tent=t.ok+t.falhas+t.erros,taxa=tent?100*t.ok/tent:null;
+  const top=(k)=>[...ativos].sort((a,b)=>b[k]-a[k]).slice(0,10).filter(h=>h[k]>0);
+  const reinTop=[...ativos].map(h=>({...h,tent:h.ok+h.falhas+h.erros})).filter(h=>h.tent).sort((a,b)=>b.tent-a.tent).slice(0,8);
+  const rot={problemas:'problemas',reinicios:'reinícios',quedas:'quedas'};
+  $('#conteudo').innerHTML=`<div class="grid">
+   ${stat('Problemas detectados',nf(t.problemas),`últimos ${d.dias} dias`,spark(d.serie.map(s=>s.problemas)))}
+   ${stat('Reinícios de stream',nf(t.reinicios),'automáticos e manuais',spark(d.serie.map(s=>s.reinicios)))}
+   ${stat('Reinício resolveu',pct(taxa),tent?`${nf(t.ok)} de ${nf(tent)} tentativas`:'nenhuma tentativa')}
+   ${stat('Quedas de servidor',nf(t.quedas),'servidor parou de responder',spark(d.serie.map(s=>s.quedas)))}
+   ${stat('Disponibilidade média',pct(t.disponibilidade),`${ativos.length} hotéis ativos`)}
+   ${stat('Desistências do reinício',nf(t.limite),'limite de tentativas atingido')}
+   <section class="p terco"><h3>Problemas por dia</h3><div class="chart" id="c-prob"></div></section>
+   <section class="p terco"><h3>Reinícios por dia</h3><div class="chart" id="c-rein"></div></section>
+   <section class="p terco"><h3>Quedas de servidor por dia</h3><div class="chart" id="c-qued"></div></section>
+   <section class="p meio"><h3>Problemas por hora do dia (Brasília)</h3><p class="sub">Soma dos ${d.dias} dias. Mostra os horários em que mais aparecem problemas.</p><div class="chart alto" id="c-hora"></div></section>
+   <section class="p meio"><h3>Hotéis com mais ${rot[metr]}<div class="seg" role="group" aria-label="Medida do ranking">${Object.entries(rot).map(([k,v])=>`<button type="button" data-m="${k}" aria-pressed="${k==metr}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div></h3>${ranking(top(metr),metr,nf)}</section>
+   <section class="p meio"><h3>Resultado do reinício automático</h3>${tent?`${segbar(t,true)}<div class="leg">${RES.map(([k,n,c])=>`<span><i style="background:${c}"></i>${n}: ${nf(t[k])}</span>`).join('')}</div>
+     <p class="sub">Hotéis com mais tentativas</p><div class="rk">${reinTop.map(h=>`<div class="rk-l" data-id="${h.id}"><span class="rk-n">${esc(h.name)}</span><span>${segbar(h)}</span><span class="rk-v">${pct(100*h.ok/h.tent)}</span></div>`).join('')}</div><p class="sub" style="margin-top:8px">Número à direita: % das tentativas em que o reinício resolveu.</p>`:'<p class="vazio">Nenhum reinício neste período.</p>'}</section>
+   <section class="p meio"><h3>Tempo offline por hotel</h3><p class="sub">Horas sem resposta do servidor no período. Passe o mouse para ver a disponibilidade.</p>${ranking(top('horas_offline'),'horas_offline',v=>nf(v)+' h')}</section>
+  </div>`;
+  const pts=k=>d.serie.map(s=>({x:s.dia==hoje?'hoje':diaBR(s.dia),v:s[k],nota:s.dia==hoje?' (parcial, dia em andamento)':''}));
+  linha($('#c-prob'),pts('problemas'),'problemas');linha($('#c-rein'),pts('reinicios'),'reinícios');linha($('#c-qued'),pts('quedas'),'quedas');
+  colunas($('#c-hora'),d.por_hora);
+  const porId=Object.fromEntries(d.hoteis.map(h=>[h.id,h]));
+  document.querySelectorAll('.rk-l').forEach(r=>{r.onpointermove=e=>mostra(e,dica(porId[r.dataset.id]));r.onpointerleave=esconde});
+  document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{metr=b.dataset.m;sessionStorage.setItem('gmetr',metr);desenha()});
+}
+
+async function atualiza(){
+  document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.d==dias));
+  try{const r=await fetch('/api/stats?dias='+dias);
+    if(r.status==401)throw 'Acesso negado: abra o painel completo e entre com usuário e senha.';
+    if(!r.ok)throw `A central respondeu com erro (${r.status}).`;
+    D=await r.json();ultimoOk=new Date();esconde();desenha();$('#aviso').hidden=true;$('#stamp').textContent='atualizado '+hora(ultimoOk);
+  }catch(e){const m=typeof e=='string'?e:'Sem conexão com a central.';
+    $('#aviso').textContent=m+(ultimoOk?` Gráficos na tela são de ${hora(ultimoOk)}.`:'');$('#aviso').hidden=false;
+    if(!D)$('#conteudo').innerHTML='<p class="estado">Não foi possível carregar os gráficos. Nova tentativa em 1 minuto.</p>'}
+}
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{dias=+b.dataset.d;sessionStorage.setItem('gdias',dias);D=null;$('#conteudo').innerHTML='<p class="estado">Carregando…</p>';atualiza()});
+let rz,lw=0;new ResizeObserver(()=>{const w=$('main').clientWidth;if(w==lw)return;lw=w;clearTimeout(rz);rz=setTimeout(()=>D&&desenha(),150)}).observe($('main')); // só largura: altura muda a cada redesenho
+const fsBtn=$('#fs');if(!document.documentElement.requestFullscreen)fsBtn.hidden=true;
+fsBtn.onclick=()=>document.documentElement.requestFullscreen().catch(()=>{});document.onfullscreenchange=()=>fsBtn.hidden=!!document.fullscreenElement;
+atualiza();setInterval(atualiza,60000);
+</script>
+</body></html>

@@ -16,7 +16,7 @@ from . import importer
 from .monitor import Monitor
 from .version import VERSAO
 from .notify import CHANNEL_TYPES, Notifier
-from . import ssh as sshm, endpoint
+from . import ssh as sshm, endpoint, stats
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 logging.getLogger("httpx").setLevel(logging.WARNING)  # URLs/headers fora do log
@@ -381,6 +381,13 @@ def stream_setting(b: StreamSetting):
     return {"ok": True}
 
 
+@api.get("/stats")
+def get_stats(dias: int = Query(7)):
+    if dias not in (7, 30):
+        raise HTTPException(422, "dias deve ser 7 ou 30")
+    return stats.cached(db, dias, utcnow())
+
+
 @api.get("/events")
 def events(server_id: Optional[int] = None, stream: Optional[str] = None, level: Optional[str] = None,
            kind: Optional[str] = None, since: Optional[str] = None, until: Optional[str] = None,
@@ -509,3 +516,8 @@ def index(_=Depends(require_auth)):
 @app.get("/tv")
 def tv(_=Depends(require_auth)):
     return _pagina("tv.html")
+
+
+@app.get("/graficos")
+def graficos(_=Depends(require_auth)):
+    return _pagina("graficos.html")

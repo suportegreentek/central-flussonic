@@ -25,7 +25,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 **05-2 Pontos onde a versão aparece** (atualizar todos juntos):
 1. Cabeçalho HTTP `X-Greentek-Versao` (todas as respostas).
-2. Topo da interface (ao lado do carimbo de hora, sempre visível) e rodapé da interface (`static/index.html`), e topo do Modo TV (`static/tv.html`). Marcador `{{VERSAO}}` substituído em `main.py`.
+2. Topo da interface (ao lado do carimbo de hora, sempre visível) e rodapé da interface (`static/index.html`), e topo do Modo TV e dos Gráficos (`static/tv.html`, `static/graficos.html`). Marcador `{{VERSAO}}` substituído em `main.py`.
 3. `GET /health` (campo `versao`).
 4. Título da documentação da API do FastAPI.
 5. `CHANGELOG.md` (tabela de versões).
@@ -143,7 +143,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 **60-1 Regras.** `DESIGN.md` (tokens Greentek, tema escuro, mobile-first). Verificado em 360, 768 e 1280 px, sem rolagem horizontal.
 
-**60-2 Telas.** Visão geral, Servidores, Eventos, Evidências, Configurações e Modo TV (`/tv`).
+**60-2 Telas.** Visão geral, Servidores, Eventos, Evidências, Configurações, Modo TV (`/tv`) e Gráficos (`/graficos`).
 
 **60-3 Visão geral (muitos servidores).** Cada servidor é um cartão **recolhido**: o cabeçalho mostra nome, estado (Online/Offline), o contador "N com problema" ao lado do estado e a quantidade de streams. Clicar no cabeçalho abre a tabela de streams (só os abertos são desenhados). No topo: resumo (online, offline, aguardando coleta, streams com problema) e botões "Expandir os com problema" e "Recolher todos". Ordem: servidores com stream em problema primeiro, depois offline, depois os demais (nome). Servidor offline mostra o motivo sob o cabeçalho. Os cartões abertos são lembrados na sessão do navegador e sobrevivem à atualização automática (15 s). Filtros "Só com problema" e "Estado" escondem servidores sem nada a mostrar, exceto offline.
 
@@ -152,6 +152,16 @@ Versão atual: ver `app/version.py` (capítulo 05).
 **60-3b Atualização automática sem pulo.** A Visão geral atualiza a cada 15 s. Se nada mudou na tela, ela nem é redesenhada; se mudou, a posição da rolagem e o botão/campo em foco são mantidos. A atualização é adiada enquanto você digita ou escolhe algo num campo, ou enquanto há uma janela de confirmação aberta.
 
 **60-3c Modo TV (`/tv`).** Tela própria para deixar aberta num monitor da sala, sem menu. Botão "Modo TV" no topo do painel. Mostra totais (hotéis monitorados, online, offline, streams com problema) e uma grade de blocos, um por hotel, com nome, estado em texto e "N com problema" ou "N streams, todos normais". Ordem: offline, com problema (mais problemas primeiro), aguardando coleta, normais, desativados. Stream ignorado não conta como problema. Atualiza a cada 15 s, sem redesenhar se nada mudou. Se a central não responder, os dados antigos ficam na tela com um aviso vermelho "Sem conexão com a central. Dados na tela são de HH:MM:SS" (tela parada não pode parecer saudável). Botão "Tela cheia" (some em tela cheia). Clicar num bloco abre o painel completo já filtrado e aberto naquele hotel (`/#srv=ID`). Usa o mesmo login do painel.
+
+**60-3d Gráficos (`/graficos`).** Tela adicional, no estilo de painéis do Grafana, ligada ao Modo TV e ao painel. Período de 7 ou 30 dias (botões no topo); atualiza a cada 1 min. Tudo sai da tabela de eventos (não há coleta nova), em horário de Brasília. Painéis:
+- Totais: problemas detectados, reinícios de stream, % em que o reinício resolveu, quedas de servidor, disponibilidade média (só hotéis ativos) e desistências (limite de tentativas), com mini-gráfico por dia.
+- Problemas, reinícios e quedas por dia, um gráfico para cada (cada um com sua escala). O último ponto é "hoje", ainda parcial.
+- Problemas por hora do dia (soma do período), com o valor do pico.
+- Hotéis com mais problemas, reinícios ou quedas (10 maiores; botões trocam a medida).
+- Resultado do reinício automático: resolveu (`restart_ok`), continuou com problema (`restart_failed`), erro ao reiniciar (`restart_error`), no geral e nos 8 hotéis com mais tentativas, com o % que resolveu.
+- Tempo offline por hotel (horas, 10 maiores), somando cada `server_offline` até o `server_online` seguinte; quem está offline agora conta até o momento. Disponibilidade = 1 − horas offline / horas do período (ou desde o cadastro, se o hotel entrou no meio).
+
+Passar o mouse mostra o valor de cada ponto, coluna ou hotel. Cores: série única no azul de informação; resultado do reinício nas cores de status, sempre com o nome escrito. Hotéis desativados ficam fora dos rankings e da média.
 
 **60-4 Comportamento.** Tabelas viram cartões no celular; status sempre em texto; confirmação antes de reiniciar ou remover; estados de carregando, vazio e erro com mensagem em português.
 
@@ -164,6 +174,8 @@ Versão atual: ver `app/version.py` (capítulo 05).
 **70-2 Marcação.** Cada item do perfil é marcado `[C]` (confirmado no manual), `[Campo]` (visto em servidor real, fora do manual) ou `[H]` (hipótese). Descoberta por servidor: `tools/discover.py` (somente leitura). Resultados em `docs/DISCOVERY.md`.
 
 **70-3 Schema do servidor.** O próprio servidor publica sua descrição em `/streamer/api/v3/schema`. No 21.10 testado, o schema não lista reinício e lista em `stats`: `inputs[]` (`active`, `error`, `bytes`, `last_dts`, `last_dts_at`), `last_dts_at`, `backup_running`, `opened_at`.
+
+**70-4 Estatísticas.** `GET /api/stats?dias=7|30` (`app/stats.py`) devolve totais, série por dia, problemas por hora e números por hotel, calculados da tabela `events`. Resultado guardado por 60 s (30 dias levam ~4 s no CT). Brasília fixo em UTC−3 (o Brasil não tem horário de verão desde 2019); se voltar, trocar por `zoneinfo`.
 
 ---
 

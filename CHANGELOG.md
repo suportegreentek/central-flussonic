@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.13.0 | 2026-12-11 | Tela Gráficos (`/graficos`): tendência, horário, rankings, resultado do reinício e tempo offline |
 | 0.12.0 | 2026-12-11 | Modo TV: mosaico de todos os hotéis em tela própria (`/tv`) |
 | 0.11.3 | 2026-12-11 | Versão visível no topo do painel; regras 9 e 10 no REGRAS.md |
 | 0.11.2 | 2026-12-11 | Marcação `[Campo]` para fatos vistos em servidor real e ausentes do manual |
@@ -22,6 +23,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.13.0] — 2026-12-11
+**O que:** nova tela Gráficos em `/graficos`, no estilo de painéis do Grafana, com período de 7 ou 30 dias: totais com mini-gráfico, problemas/reinícios/quedas por dia, problemas por hora do dia, hotéis com mais problemas/reinícios/quedas, resultado do reinício automático (geral e por hotel) e tempo offline por hotel. Novo `GET /api/stats`. Links para a tela no painel e no Modo TV.
+**Por quê:** pedido do Maicon: gráficos úteis para a visão dos hotéis. Os dados reais mostraram que o reinício automático resolve só ~40% das vezes e que há pico de problemas à meia-noite.
+**Arquivos:** `static/graficos.html` (novo), `app/stats.py` (novo), `app/main.py`, `static/tv.html`, `static/index.html`, `tests/test_monitor.py`, `DOCUMENTACAO.md`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `pytest -q` (36 passam; teste novo do cálculo com eventos conhecidos). Abrir `http://IP:8000/graficos`, trocar 7/30 dias, passar o mouse nos gráficos. Conferido em 360, 768, 1280 e 1920 px com os números reais do CT (lidos sem alterar nada).
+**Commit:** anterior `2239d18`.
 
 ## [0.12.0] — 2026-12-11
 **O que:** nova tela Modo TV em `/tv` (botão "Modo TV" no topo do painel): totais no topo e um bloco por hotel com estado e contagem de problemas, problemas e offline primeiro, letra grande, tela cheia, atualização a cada 15 s e aviso vermelho quando a central para de responder. Clicar num bloco abre o painel já no hotel (`/#srv=ID`). Topo do painel passa a quebrar linha no celular.

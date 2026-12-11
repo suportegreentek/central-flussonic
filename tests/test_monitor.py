@@ -170,11 +170,11 @@ def test_versao_visivel_em_header_health_e_rodape(tmp_path, monkeypatch):
     from app.version import VERSAO
     import app.main as m
     with TestClient(m.app) as c:
-        for path in ("/health", "/", "/tv"):
+        for path in ("/health", "/", "/tv", "/graficos"):
             r = c.get(path)
             assert r.headers["X-Greentek-Versao"] == VERSAO
         assert c.get("/health").json()["versao"] == VERSAO
-        for path in ("/", "/tv"):
+        for path in ("/", "/tv", "/graficos"):
             assert "{{VERSAO}}" not in c.get(path).text and VERSAO in c.get(path).text
 
 
@@ -595,3 +595,25 @@ def test_fonte_com_erro_reinicia_uma_vez_depois_avisa_fornecedor_e_para():
     assert a.restarted == ["ch1"]          # não reiniciou de novo
     kinds = [e["kind"] for e in db.q("SELECT kind FROM events ORDER BY id")]
     assert kinds.count("supplier_problem") == 1 and "restart_failed" not in kinds
+
+
+def test_stats_conta_eventos_e_disponibilidade():
+    from app import stats
+    db = DB(":memory:")
+    db.x("INSERT INTO servers(name,base_url,created_at) VALUES('h1','http://x','2026-01-01T00:00:00Z')")
+    now = datetime(2026, 1, 10, 12, 0, tzinfo=timezone.utc)
+    ev = [("2026-01-02T00:00:00Z", "server_offline"),   # antes do período: começa offline
+          ("2026-01-04T00:00:00Z", "server_online"),    # 12 h offline dentro do período (começa 03 12:00)
+          ("2026-01-05T02:30:00Z", "problem"),          # 23:30 do dia 04 em Brasília
+          ("2026-01-05T03:00:00Z", "auto_restart"),
+          ("2026-01-05T03:01:00Z", "restart_failed"),
+          ("2026-01-10T06:00:00Z", "server_offline")]   # 6 h offline até agora
+    for ts, k in ev:
+        db.x("INSERT INTO events(ts,server_id,server_name,level,kind) VALUES(?,1,'h1','info',?)", (ts, k))
+    r = stats.compute(db, 7, now)
+    h = r["hoteis"][0]
+    assert (h["problemas"], h["reinicios"], h["falhas"], h["quedas"]) == (1, 1, 1, 1)
+    assert h["horas_offline"] == 18.0 and h["disponibilidade"] == round(100 * (1 - 18 / 168), 2)
+    assert len(r["serie"]) == 7 and r["serie"][-1]["dia"] == "2026-01-10"
+    assert next(d for d in r["serie"] if d["dia"] == "2026-01-04")["problemas"] == 1
+    assert r["por_hora"][23] == 1 and sum(r["por_hora"]) == 1
