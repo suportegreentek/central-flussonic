@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.7 | 2026-12-11 | Modo TV ajustado: selo amarelo "ignorado" volta a aparecer |
 | 0.14.6 | 2026-12-11 | Modo TV: aviso de canal ignorado vira selo amarelo; nome em cima com todo o espaço, contadores embaixo |
 | 0.14.5 | 2026-12-11 | Modo TV: barra escondida por setinha no "Ajustar à tela"; "N com problema"; piscar por número de problemas |
 | 0.14.4 | 2026-12-11 | Modo TV "Ajustar à tela": barra do topo compacta, cantos retos, espaço menor entre blocos |
@@ -30,6 +31,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.7] — 2026-12-11
+**O que:** no "Ajustar à tela" o selo amarelo "N ignorado" não aparecia.
+**Por quê:** a regra que esconde o selo de estado nos blocos verde/laranja também escondia o selo de ignorado (mesma classe `.badge`). Agora ela exclui `.ign`.
+**Arquivos:** `static/tv.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `/tv` ajustado: bloco verde com canal ignorado mostra o selo amarelo.
+**Commit:** anterior `36bd8ed`.
 
 ## [0.14.6] — 2026-12-11
 **O que:** o "!" amarelo do bloco verde virou um selo só com texto e borda amarela, sem fundo ("1 ignorado"), igual ao selo OFFLINE. Cada bloco tem o nome em cima, ocupando todo o espaço livre (sem limite de 2 linhas no ajustado), e o rodapé (selo, contador de streams e ignorado) colado embaixo. No ajustado a letra parte grande e só encolhe até o nome inteiro caber.
