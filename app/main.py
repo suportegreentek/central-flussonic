@@ -496,7 +496,16 @@ def health():
     return {"ok": True, "versao": VERSAO}
 
 
+def _pagina(nome):
+    html = open(f"static/{nome}", encoding="utf-8").read().replace("{{VERSAO}}", VERSAO)
+    return Response(html, media_type="text/html; charset=utf-8")
+
+
 @app.get("/")
 def index(_=Depends(require_auth)):
-    html = open("static/index.html", encoding="utf-8").read().replace("{{VERSAO}}", VERSAO)
-    return Response(html, media_type="text/html; charset=utf-8")
+    return _pagina("index.html")
+
+
+@app.get("/tv")
+def tv(_=Depends(require_auth)):
+    return _pagina("tv.html")

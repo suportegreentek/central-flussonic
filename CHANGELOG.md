@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.12.0 | 2026-12-11 | Modo TV: mosaico de todos os hotéis em tela própria (`/tv`) |
 | 0.11.3 | 2026-12-11 | Versão visível no topo do painel; regras 9 e 10 no REGRAS.md |
 | 0.11.2 | 2026-12-11 | Marcação `[Campo]` para fatos vistos em servidor real e ausentes do manual |
 | 0.11.1 | 2026-12-11 | Fonte com erro: espera o dobro, reinicia uma vez e avisa "problema do fornecedor" |
@@ -21,6 +22,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.12.0] — 2026-12-11
+**O que:** nova tela Modo TV em `/tv` (botão "Modo TV" no topo do painel): totais no topo e um bloco por hotel com estado e contagem de problemas, problemas e offline primeiro, letra grande, tela cheia, atualização a cada 15 s e aviso vermelho quando a central para de responder. Clicar num bloco abre o painel já no hotel (`/#srv=ID`). Topo do painel passa a quebrar linha no celular.
+**Por quê:** pedido do Maicon: visão ampla dos hotéis para deixar num monitor.
+**Arquivos:** `static/tv.html` (novo), `static/index.html`, `app/main.py`, `tests/test_monitor.py`, `DOCUMENTACAO.md`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `pytest -q` (35 passam; o teste de versão cobre `/tv`). Abrir `http://IP:8000/tv`; derrubar a central e ver o aviso em até 15 s. Conferido em 360, 768 e 1280 px com `tools/fake_flussonic.py`.
+**Commit:** anterior `21c0aa3`.
 
 ## [0.11.3] — 2026-12-11
 **O que:** a versão aparece também no topo do painel (`v0.11.3`, ao lado do carimbo de hora). REGRAS.md ganha a regra 9 (produção só com "sim" explícito, dado antes) e a regra 10 (marcas `[C]`, `[Campo]`, `[H]`).

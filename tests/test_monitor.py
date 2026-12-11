@@ -170,11 +170,12 @@ def test_versao_visivel_em_header_health_e_rodape(tmp_path, monkeypatch):
     from app.version import VERSAO
     import app.main as m
     with TestClient(m.app) as c:
-        for path in ("/health", "/"):
+        for path in ("/health", "/", "/tv"):
             r = c.get(path)
             assert r.headers["X-Greentek-Versao"] == VERSAO
         assert c.get("/health").json()["versao"] == VERSAO
-        assert "{{VERSAO}}" not in c.get("/").text
+        for path in ("/", "/tv"):
+            assert "{{VERSAO}}" not in c.get(path).text and VERSAO in c.get(path).text
 
 
 def test_telegram_erro_mostra_motivo_sem_vazar_token(monkeypatch):

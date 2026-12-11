@@ -25,7 +25,7 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 **05-2 Pontos onde a versão aparece** (atualizar todos juntos):
 1. Cabeçalho HTTP `X-Greentek-Versao` (todas as respostas).
-2. Topo da interface (ao lado do carimbo de hora, sempre visível) e rodapé da interface (`static/index.html`, marcador `{{VERSAO}}` substituído em `main.py`).
+2. Topo da interface (ao lado do carimbo de hora, sempre visível) e rodapé da interface (`static/index.html`), e topo do Modo TV (`static/tv.html`). Marcador `{{VERSAO}}` substituído em `main.py`.
 3. `GET /health` (campo `versao`).
 4. Título da documentação da API do FastAPI.
 5. `CHANGELOG.md` (tabela de versões).
@@ -143,13 +143,15 @@ Versão atual: ver `app/version.py` (capítulo 05).
 
 **60-1 Regras.** `DESIGN.md` (tokens Greentek, tema escuro, mobile-first). Verificado em 360, 768 e 1280 px, sem rolagem horizontal.
 
-**60-2 Telas.** Visão geral, Servidores, Eventos, Evidências, Configurações.
+**60-2 Telas.** Visão geral, Servidores, Eventos, Evidências, Configurações e Modo TV (`/tv`).
 
 **60-3 Visão geral (muitos servidores).** Cada servidor é um cartão **recolhido**: o cabeçalho mostra nome, estado (Online/Offline), o contador "N com problema" ao lado do estado e a quantidade de streams. Clicar no cabeçalho abre a tabela de streams (só os abertos são desenhados). No topo: resumo (online, offline, aguardando coleta, streams com problema) e botões "Expandir os com problema" e "Recolher todos". Ordem: servidores com stream em problema primeiro, depois offline, depois os demais (nome). Servidor offline mostra o motivo sob o cabeçalho. Os cartões abertos são lembrados na sessão do navegador e sobrevivem à atualização automática (15 s). Filtros "Só com problema" e "Estado" escondem servidores sem nada a mostrar, exceto offline.
 
 **60-3a Barra do servidor.** Ao abrir um servidor na Visão geral: "Abrir interface web" (abre `protocolo://endereço:porta/` em outra aba; a senha não vai no link), "Editar servidor" (leva ao formulário já preenchido) e a caixa "Reinício automático dos streams", que liga/desliga na hora, sem sair da Visão geral.
 
 **60-3b Atualização automática sem pulo.** A Visão geral atualiza a cada 15 s. Se nada mudou na tela, ela nem é redesenhada; se mudou, a posição da rolagem e o botão/campo em foco são mantidos. A atualização é adiada enquanto você digita ou escolhe algo num campo, ou enquanto há uma janela de confirmação aberta.
+
+**60-3c Modo TV (`/tv`).** Tela própria para deixar aberta num monitor da sala, sem menu. Botão "Modo TV" no topo do painel. Mostra totais (hotéis monitorados, online, offline, streams com problema) e uma grade de blocos, um por hotel, com nome, estado em texto e "N com problema" ou "N streams, todos normais". Ordem: offline, com problema (mais problemas primeiro), aguardando coleta, normais, desativados. Stream ignorado não conta como problema. Atualiza a cada 15 s, sem redesenhar se nada mudou. Se a central não responder, os dados antigos ficam na tela com um aviso vermelho "Sem conexão com a central. Dados na tela são de HH:MM:SS" (tela parada não pode parecer saudável). Botão "Tela cheia" (some em tela cheia). Clicar num bloco abre o painel completo já filtrado e aberto naquele hotel (`/#srv=ID`). Usa o mesmo login do painel.
 
 **60-4 Comportamento.** Tabelas viram cartões no celular; status sempre em texto; confirmação antes de reiniciar ou remover; estados de carregando, vazio e erro com mensagem em português.
 

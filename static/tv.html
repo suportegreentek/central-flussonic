@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Greentek · Painel TV</title>
+<style>
+:root{
+  --color-brand-green-400:#B7E27F;--color-brand-green-500:#A3D168;
+  --color-neutral-700:#363636;--color-neutral-800:#272727;--color-neutral-900:#1C1C1C;--color-neutral-950:#101010;
+  --color-danger-500:#E15B64;--color-warning-500:#E5B84B;--color-success-500:#7FBF45;--color-info-500:#6AA7C8;
+  --bg-app:var(--color-neutral-950);--bg-surface:var(--color-neutral-900);--bg-surface-2:var(--color-neutral-800);
+  --border:var(--color-neutral-700);--border-focus:var(--color-brand-green-500);
+  --text-primary:#FFFFFF;--text-secondary:#D0D0D0;--text-tertiary:#A8A8A8;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+/* letra cresce com a tela: legível de longe num monitor de sala */
+body{margin:0;font:clamp(16px,0.6vw + 10px,26px)/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg-app);color:var(--text-primary);overflow-x:hidden}
+:focus-visible{outline:2px solid var(--border-focus);outline-offset:2px}
+.mono{font-family:var(--mono)}
+.mut{color:var(--text-tertiary)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 16px;background:var(--bg-surface);border-bottom:1px solid var(--border)}
+.brand{font-weight:600;flex:1 1 12em;min-width:0}
+.brand small{display:block;font-weight:400;font-size:.75em;color:var(--text-tertiary)}
+.top .mono{font-size:.8em}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-primary);font:inherit;font-size:.8em;cursor:pointer;text-decoration:none}
+.btn:hover{background:var(--bg-surface-2)}
+main{padding:16px}
+.aviso{margin:0 0 16px;padding:12px 16px;border:1px solid var(--color-danger-500);border-radius:8px;color:var(--color-danger-500);font-weight:600}
+.aviso[hidden]{display:none}
+.totais{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.tot{background:var(--bg-surface);border:1px solid var(--border);border-radius:8px;padding:12px 16px}
+.tot b{display:block;font-size:2em;font-family:var(--mono);line-height:1.1}
+.tot span{color:var(--text-secondary);font-size:.85em}
+.t-bad b{color:var(--color-danger-500)}.t-ok b{color:var(--color-success-500)}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:6px;min-height:44px;padding:12px 16px;background:var(--bg-surface);border:1px solid var(--border);border-left-width:6px;border-radius:8px;color:inherit;text-decoration:none}
+.tile:hover{background:var(--bg-surface-2)}
+.tile.bad{border-color:var(--color-danger-500)}
+.tile.ok{border-left-color:var(--color-success-500)}
+.tile.wait{border-left-color:var(--color-info-500)}
+.nome{font-weight:600;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+.badge{align-self:flex-start;padding:2px 8px;border-radius:4px;border:1px solid currentColor;font-size:.75em;font-weight:600;white-space:nowrap}
+.b-ok{color:var(--color-success-500)}.b-bad{color:var(--color-danger-500)}.b-info{color:var(--color-info-500)}
+.det{font-size:.85em;color:var(--text-secondary)}
+.det.bad{color:var(--color-danger-500);font-weight:600}
+.estado{padding:32px 16px;text-align:center;color:var(--text-secondary)}
+@media (prefers-reduced-motion:no-preference){.btn,.tile{transition:background .15s}}
+</style></head><body>
+<header class="top">
+<div class="brand">Greentek<small>Painel TV · hotéis</small></div>
+<span class="mut mono" id="stamp"></span><span class="mut mono">v{{VERSAO}}</span>
+<button class="btn" id="fs" type="button">Tela cheia</button>
+<a class="btn" href="/">Painel completo</a>
+</header>
+<main>
+<p class="aviso" id="aviso" role="alert" hidden></p>
+<div id="conteudo" aria-live="polite"><p class="estado">Carregando…</p></div>
+</main>
+<script>
+const TZ='America/Sao_Paulo',$=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hora=d=>d.toLocaleTimeString('pt-BR',{timeZone:TZ});
+const nprob=s=>s.streams.filter(x=>x.problem).length; // ignorado não conta (igual à Visão geral)
+// grupo de ordenação: 0 offline, 1 com problema, 2 aguardando coleta, 3 ok, 4 desativado
+const grupo=s=>!s.enabled?4:s.status=='offline'?0:nprob(s)?1:s.status=='online'?3:2;
+let ultimoOk=null,ultimoHtml='';
+
+function tile(s){
+  const n=nprob(s),g=grupo(s);
+  const [cls,est,det]=g==4?['wait','<span class="badge b-info">Desativado</span>','Monitoramento desligado']
+    :g==0?['bad','<span class="badge b-bad">Offline</span>','Sem resposta do servidor']
+    :g==1?['bad','<span class="badge b-ok">Online</span>',`<span class="det bad">${n} com problema</span>`]
+    :g==2?['wait','<span class="badge b-info">Aguardando coleta</span>','—']
+    :['ok','<span class="badge b-ok">Online</span>',`${s.streams.length} streams, todos normais`];
+  return `<a class="tile ${cls}" href="/#srv=${s.id}" title="Abrir ${esc(s.name)} no painel completo"><span class="nome">${esc(s.name)}</span>${est}<span class="det">${det}</span></a>`;
+}
+
+function desenha(d){
+  const ativos=d.filter(s=>s.enabled),on=ativos.filter(s=>s.status=='online').length,off=ativos.filter(s=>s.status=='offline').length;
+  const bad=ativos.reduce((a,s)=>a+nprob(s),0);
+  d.sort((a,b)=>grupo(a)-grupo(b)||nprob(b)-nprob(a)||a.name.localeCompare(b.name,'pt-BR'));
+  const html=d.length?`<div class="totais">
+   <div class="tot"><b>${ativos.length}</b><span>hotéis monitorados</span></div>
+   <div class="tot t-ok"><b>${on}</b><span>online</span></div>
+   <div class="tot ${off?'t-bad':''}"><b>${off}</b><span>offline</span></div>
+   <div class="tot ${bad?'t-bad':'t-ok'}"><b>${bad}</b><span>${bad?'streams com problema':'nenhum stream com problema'}</span></div></div>
+   <div class="grade">${d.map(tile).join('')}</div>`
+   :'<p class="estado">Nenhum hotel cadastrado. Cadastre servidores no painel completo.</p>';
+  if(html!=ultimoHtml){$('#conteudo').innerHTML=html;ultimoHtml=html} // sem redesenhar à toa (evita piscar)
+}
+
+async function atualiza(){
+  try{
+    const r=await fetch('/api/overview');
+    if(r.status==401)throw 'Acesso negado: abra o painel completo e entre com usuário e senha.';
+    if(!r.ok)throw `A central respondeu com erro (${r.status}).`;
+    desenha(await r.json());ultimoOk=new Date();
+    $('#aviso').hidden=true;$('#stamp').textContent='atualizado '+hora(ultimoOk);
+  }catch(e){
+    // dados antigos continuam na tela, mas com aviso claro: tela parada não pode parecer saudável
+    const m=typeof e=='string'?e:'Sem conexão com a central.';
+    $('#aviso').textContent=m+(ultimoOk?` Dados na tela são de ${hora(ultimoOk)}.`:'');$('#aviso').hidden=false;
+    if(!ultimoOk)$('#conteudo').innerHTML='<p class="estado">Não foi possível carregar os hotéis. Nova tentativa em 15 s.</p>';
+  }
+}
+
+const fsBtn=$('#fs');
+if(!document.documentElement.requestFullscreen)fsBtn.hidden=true;
+fsBtn.onclick=()=>document.documentElement.requestFullscreen().catch(()=>{});
+document.onfullscreenchange=()=>fsBtn.hidden=!!document.fullscreenElement;
+atualiza();setInterval(atualiza,15000);
+</script>
+</body></html>

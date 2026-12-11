@@ -21,8 +21,8 @@ h2{font-size:20px;font-weight:600;margin:0 0 12px}
 .mono{font-family:var(--mono);font-size:14px}
 .mut{color:var(--text-tertiary)}
 /* barra superior (celular) e navegação lateral (desktop) */
-.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:8px 16px;background:var(--bg-surface);border-bottom:1px solid var(--border)}
-.brand{font-weight:600;font-size:16px;flex:1;min-width:0}
+.top{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 16px;background:var(--bg-surface);border-bottom:1px solid var(--border)}
+.brand{font-weight:600;font-size:16px;flex:1 1 9em;min-width:0}
 .brand small{display:block;font-weight:400;font-size:12px;color:var(--text-tertiary)}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text-primary);font:inherit;cursor:pointer;text-decoration:none;transition:background .15s}
 .btn:hover{background:var(--bg-surface-2)}
@@ -106,7 +106,7 @@ a{color:var(--color-brand-green-500)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style></head><body>
 <header class="top"><button class="btn" id="menu" aria-label="Abrir menu" aria-expanded="false">Menu</button>
-<div class="brand">Greentek<small>Central de monitoramento</small></div><span class="mut mono" id="stamp"></span><span class="mut mono" id="ver">v{{VERSAO}}</span></header>
+<div class="brand">Greentek<small>Central de monitoramento</small></div><span class="mut mono" id="stamp"></span><span class="mut mono" id="ver">v{{VERSAO}}</span><a class="btn" href="/tv">Modo TV</a></header>
 <nav id="nav" aria-label="Seções"></nav>
 <main id="main" aria-live="polite"></main>
 <footer>Greentek Soluções Inteligentes · versão <span class="mono">{{VERSAO}}</span></footer>
@@ -283,5 +283,6 @@ async settings(){const s=await api('/settings');const ch=await api('/channels');
  document.querySelectorAll('.cd').forEach(b=>b.onclick=async()=>{if(await ask(`Remover o canal ${b.dataset.n}?`,'Remover')){await api('/channels/'+b.dataset.i,{method:'DELETE'});views.settings()}});
  $('#ssf').onsubmit=async e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));await api('/ssh-padrao',{method:'PUT',body:{port:o.port?+o.port:null,user:o.user,password:o.password||null}});toast('SSH padrão salvo.','ok');views.settings()};
  $('#ssc').onclick=async()=>{if(await ask('Remover usuário, senha e porta SSH padrão? Servidores sem SSH próprio ficarão sem acesso SSH.','Remover')){await api('/ssh-padrao',{method:'PUT',body:{clear:true}});toast('SSH padrão removido.','ok');views.settings()}}}};
+{const h=+new URLSearchParams(location.hash.slice(1)).get('srv');if(h){f.srv=String(h);openSrv.add(h);saveOpen();history.replaceState(null,'','/')}} // vindo do Modo TV: abre só esse hotel
 go();
 </script></body></html>
