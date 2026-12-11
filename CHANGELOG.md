@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.8 | 2026-12-11 | Modo TV: selo de ignorado encurtado para "N!" |
 | 0.14.7 | 2026-12-11 | Modo TV ajustado: selo amarelo "ignorado" volta a aparecer |
 | 0.14.6 | 2026-12-11 | Modo TV: aviso de canal ignorado vira selo amarelo; nome em cima com todo o espaço, contadores embaixo |
 | 0.14.5 | 2026-12-11 | Modo TV: barra escondida por setinha no "Ajustar à tela"; "N com problema"; piscar por número de problemas |
@@ -31,6 +32,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.8] — 2026-12-11
+**O que:** o selo amarelo de canal ignorado mostra só "1!", "5!" (antes "1 ignorado"). A dica ao passar o mouse continua com o texto completo.
+**Por quê:** pedido do Maicon: selo muito grande.
+**Arquivos:** `static/tv.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** `/tv`: bloco verde com canal ignorado mostra "N!" em amarelo.
+**Commit:** anterior `56e4a5d`.
 
 ## [0.14.7] — 2026-12-11
 **O que:** no "Ajustar à tela" o selo amarelo "N ignorado" não aparecia.
