@@ -21,6 +21,8 @@ main{padding:0}
 .aviso{margin:0;padding:12px 16px;background:#C4162A;border-radius:4px;color:#fff;font-weight:600}.aviso[hidden]{display:none}
 .estado{padding:32px;text-align:center;color:var(--text-2)}
 .grade{display:grid;gap:0;grid-template-columns:repeat(var(--cols,auto-fill),minmax(0,1fr));background:#000;border:1px solid #000}
+.grade.fit{height:calc(100vh - var(--topo,0px));grid-template-rows:repeat(var(--rows,1),minmax(0,1fr))}
+.grade.fit .tile{aspect-ratio:auto}
 .grade.auto{grid-template-columns:repeat(auto-fill,minmax(min(100%,var(--min,220px)),1fr))}
 .tile{position:relative;aspect-ratio:16/9;background:#000;overflow:hidden;min-width:0;box-shadow:inset 0 0 0 1px #000}
 .tile canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
@@ -29,7 +31,7 @@ main{padding:0}
 .falha{position:absolute;inset:0;margin:0;padding:10px 10px 28px;display:flex;align-items:center;justify-content:center;text-align:center;font-size:.8em;color:var(--text-2);background:rgba(17,18,23,.9)}
 .falha[hidden]{display:none}
 .leg{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 8px 3px;font-size:.8em;line-height:1.2;background:linear-gradient(0deg,rgba(0,0,0,.8),transparent)}
-.leg b{color:#fff;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.leg b{color:#fff;font-weight:500;text-shadow:0 1px 2px #000;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .leg span{white-space:nowrap;flex:none}
 .ok{color:#73BF69}.ruim{color:#FF9830}.cai{color:#F2495C}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -56,12 +58,13 @@ async function iniciar(){try{cdns=await (await get('/cdns')).json()}catch(e){avi
  $('#cdn').innerHTML=cdns.map(c=>`<option value="${c.id}">${esc(c.name)}${c.status=='offline'?' (offline)':''}</option>`).join('');
  const salvo=+mem('cdn'),ini=cdns.find(c=>c.id==salvo)||cdns.find(c=>c.auth_type!='none')||cdns[0];$('#cdn').value=ini.id;
  $('#seg').value=mem('seg')||'10';$('#tam').value=mem('tam')||'fit';trocar()}
-// "Ajustar": menor número de colunas em que todos os quadros (16:9) cabem na altura da janela, sem rolar
-function tam(){const g=$('#conteudo'),v=$('#tam').value;g.classList.toggle('auto',v!='fit');
+// "Ajustar": a grade ocupa a janela inteira, sem rolar. Escolhe o nº de colunas em que a imagem 16:9 fica maior dentro de cada célula.
+function tam(){const g=$('#conteudo'),v=$('#tam').value;g.classList.toggle('auto',v!='fit');g.classList.toggle('fit',v=='fit');
  if(v!='fit'){g.style.setProperty('--min',v+'px');g.style.removeProperty('--cols');return}
- const n=tiles.size||1,W=g.clientWidth||innerWidth,H=innerHeight-g.getBoundingClientRect().top-2;let c=n;
- for(let k=1;k<=n;k++){if(Math.ceil(n/k)*(W/k*9/16)<=H){c=k;break}}
- g.style.setProperty('--cols',c)}
+ const top=g.getBoundingClientRect().top+scrollY;g.style.setProperty('--topo',top+'px');
+ const n=tiles.size||1,W=g.clientWidth||innerWidth,H=innerHeight-top-2;let c=1,melhor=0;
+ for(let k=1;k<=n;k++){const e=Math.min(W/k/16,H/Math.ceil(n/k)/9);if(e>melhor){melhor=e;c=k}}
+ g.style.setProperty('--cols',c);g.style.setProperty('--rows',Math.ceil(n/c))}
 addEventListener('resize',tam);
 async function trocar(){cur=cdns.find(c=>c.id==$('#cdn').value);mem('cdn',cur.id);gen++;tiles.clear();$('#conteudo').innerHTML='';aviso('');$('#resumo').textContent='';
  if(cur.auth_type=='none'){$('#conteudo').innerHTML='<p class="estado">Esta CDN não tem usuário e senha cadastrados, então a central não sabe a lista de canais. Edite a CDN em Painel completo → CDNs.</p>';return}
@@ -69,14 +72,14 @@ async function trocar(){cur=cdns.find(c=>c.id==$('#cdn').value);mem('cdn',cur.id
 async function lista(){const g=gen;let l;
  try{l=await (await get(`/cdns/${cur.id}/streams`)).json()}catch(e){if(g==gen)aviso('Não foi possível ler a lista de canais: '+e);return}
  if(g!=gen)return;aviso('');const box=$('#conteudo');
- const nomes=new Set(l.map(x=>x.name));
+ const nomes=new Set(l.map(x=>x.name)),rep=new Map();l.forEach(x=>rep.set(x.title,(rep.get(x.title)||0)+1));
  for(const [n,t] of tiles)if(!nomes.has(n)){t.el.remove();tiles.delete(n)}
  l.forEach((x,i)=>{let t=tiles.get(x.name);
   if(!t){const el=document.createElement('div');el.className='tile';el.innerHTML='<canvas width="16" height="9"></canvas><p class="falha">Carregando…</p><div class="leg"><b></b><span></span></div>';
    t={el,c:el.querySelector('canvas'),f:el.querySelector('.falha'),prox:Date.now()+i*250,busy:false,nome:x.name};tiles.set(x.name,t)}
-  t.el.querySelector('b').textContent=x.title||x.name;t.el.querySelector('b').title=x.name;
+  t.el.querySelector('b').textContent=x.title&&!(rep.get(x.title)>1)?x.title:x.name;t.el.querySelector('b').title=(x.title||'')+' ('+x.name+')';
   const s=t.el.querySelector('span'),bad=x.reasons.length;
-  s.textContent=bad?'Problema':(x.status||'?');s.className=bad?'ruim':(x.status=='running'?'ok':'cai');t.el.title=bad?x.reasons.join('; '):'';
+  s.textContent=bad?'Problema':x.status=='running'?'●':(x.status||'?');s.className=bad?'ruim':(x.status=='running'?'ok':'cai');s.title=x.status||'';t.el.title=bad?x.reasons.join('; '):'';
   t.el.classList.toggle('prob',!!bad)});
  // ordem fixa por nome: só mexe no DOM quando entra ou sai canal (reordenar por problema faz os quadros pularem)
  const ord=[...tiles.keys()].sort((a,b)=>a.localeCompare(b,'pt-BR',{numeric:true})),chave=ord.join('\n');
