@@ -52,8 +52,10 @@ main{padding:16px}
 .aj .det{white-space:nowrap}
 .aj .nome{line-height:1.15;flex:none}
 .aj .det b{font-size:1em}
+/* cor já diz online/problema: selo só no offline/desativado (e aí sem a linha de detalhe), senão o bloco estoura a altura */
+.aj .tile:not(.c-off):not(.c-dis) .badge,.aj .c-off .det,.aj .c-dis .det{display:none}
 .aj .totais{gap:8px;margin-bottom:8px}
-.aj .tot{padding:6px 12px}
+.aj .tot{padding:6px 12px;display:flex;align-items:baseline;gap:.5em}
 .aj .tot b{font-size:1.6em}
 .btn[aria-pressed=true]{background:#3D71D9;border-color:#3D71D9;color:#fff}
 .estado{padding:32px 16px;text-align:center;color:var(--text-2)}
@@ -132,8 +134,11 @@ function ajusta(){
   let bc=1,best=-1;
   for(let c=1;c<=n;c++){const r=Math.ceil(n/c),s=Math.min((W-gap*(c-1))/c/2.2,(H-gap*(r-1))/r);if(s>best){best=s;bc=c}}
   const r=Math.ceil(n/bc),h=Math.floor((H-gap*(r-1))/r),w=(W-gap*(bc-1))/bc;
-  const fs=Math.max(8,Math.min(26,h/6.6,w/11)); // ~6,6 linhas de altura: nome em 2, selo, detalhe, folga
+  let fs=Math.max(8,Math.min(26,h/5.2,w/11)); // ~5,2 linhas de altura: nome em 2, detalhe, folga
   g.style.cssText=`grid-template-columns:repeat(${bc},minmax(0,1fr));grid-auto-rows:${h}px;gap:${gap}px;font-size:${fs.toFixed(1)}px`;
+  // TV pode impor letra mínima: mede o estouro de verdade e encolhe até todo bloco caber
+  const estoura=()=>[...g.children].some(t=>t.scrollHeight>t.clientHeight+1);
+  while(estoura()&&fs>8){fs-=.5;g.style.fontSize=fs+'px'}
 }
 $('#aj').onclick=()=>{aj=!aj;localStorage.setItem('tvajuste',aj?'1':'0');ajusta()};
 let rzt;addEventListener('resize',()=>{clearTimeout(rzt);rzt=setTimeout(ajusta,150)});

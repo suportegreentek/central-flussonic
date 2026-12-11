@@ -6,6 +6,7 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 
 | Versão | Data | Resumo |
 |---|---|---|
+| 0.14.3 | 2026-12-11 | Modo TV "Ajustar à tela": bloco não corta mais selo e detalhe (letra medida contra o estouro) |
 | 0.14.2 | 2026-12-11 | Modo TV: botão "Ajustar à tela" (todos os hotéis sem rolar) e "!" amarelo no bloco verde com canal ignorado |
 | 0.14.1 | 2026-12-11 | Telas em navegador de TV: API pedida sem as credenciais do endereço, fuso com reserva, aviso com o erro real |
 | 0.14.0 | 2026-12-11 | Gráficos e Modo TV no estilo Grafana; períodos 1 h, 24 h, 7 d, 30 d e Tudo; estado de cada hotel no tempo |
@@ -26,6 +27,13 @@ Mais recente no topo. Formato de cada entrada em `REGRAS.md` (seção 2.3).
 | 0.2.1 | 2026-11-07 | Nome do fabricante volta como referência (não como marca do painel) |
 | 0.2.0 | 2026-11-07 | Interface refeita conforme DESIGN.md: tokens Greentek, mobile-first, marca única |
 | 0.1.0 | 2026-11-07 | Versão beta inicial: monitoramento, reinício automático/manual, evidências, versão visível |
+
+## [0.14.3] — 2026-12-11
+**O que:** "Ajustar à tela" no navegador da TV (73 hotéis, 10 colunas × 8 linhas): o selo ONLINE aparecia cortado, a linha de detalhe sumia e nomes ficavam truncados. Agora o selo só aparece no offline/desativado, o totalizador fica em linha (sobra altura) e, depois de montar a grade, o script mede se algum bloco estoura e encolhe a letra de 0,5 em 0,5 px até caber.
+**Por quê:** foto da TV do Maicon. Causa [H]: o navegador da TV impõe letra mínima, então o selo (0,7 em) e o detalhe ficavam maiores que o calculado e passavam da altura do bloco.
+**Arquivos:** `static/tv.html`, `app/version.py`, `CHANGELOG.md`.
+**Como testar:** abrir `/tv` na TV, "Ajustar à tela": cada bloco mostra nome e detalhe inteiros. Não testado na TV real.
+**Commit:** anterior `019f127`.
 
 ## [0.14.2] — 2026-12-11
 **O que:** Modo TV ganha o botão "Ajustar à tela". Ligado, calcula colunas, altura dos blocos e tamanho da letra para todos os hotéis caberem na tela sem rolar. Recalcula ao redimensionar, ao entrar em tela cheia e quando o aviso vermelho aparece ou some. A escolha fica salva no navegador (localStorage `tvajuste`). Bloco verde com canal ignorado mostra um "!" amarelo no canto, com a quantidade no texto de ajuda.
