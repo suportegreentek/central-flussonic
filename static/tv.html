@@ -61,15 +61,16 @@ main{padding:16px}
 /* cor já diz online/problema: selo só no offline/desativado (e aí sem a linha de detalhe), senão o bloco estoura a altura */
 .aj .tile:not(.c-off):not(.c-dis) .badge:not(.ign),.aj .c-off .det,.aj .c-dis .det{display:none}
 .aj .top{display:none}
-.aj.menu .top{display:flex;position:fixed;top:0;left:0;right:0;z-index:5;padding:4px 44px 4px 12px;gap:8px}
+.aj.menu .top{display:flex;position:fixed;top:0;left:0;right:0;z-index:5;padding:4px 12px 4px 44px;gap:8px}
 #seta{display:none}
-.aj #seta{display:block;position:fixed;top:0;right:0;z-index:6;width:32px;height:32px;padding:0;border:0;background:rgba(34,37,43,.55);color:var(--text);font-size:16px;cursor:pointer}
+.aj #seta{display:block;position:fixed;top:0;left:0;z-index:6;width:28px;height:28px;padding:0;border:0;background:rgba(34,37,43,.55);color:var(--text);font-size:16px;cursor:pointer}
 .aj .brand i{height:22px}.aj .brand small{display:none}
 .aj .btn{min-height:32px;padding:2px 12px}
 .aj main{padding:6px}
 .aj .tile,.aj .tot{border-radius:0}
 .aj .lg{display:none} /* só a cor + número: o texto longo não cabe no bloco pequeno */
 .aj .totais{gap:4px;margin-bottom:4px}
+.aj .tot span{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .aj .tot{padding:2px 10px;display:flex;align-items:baseline;gap:.5em;white-space:nowrap}
 .aj .tot b{font-size:1.6em}
 .btn[aria-pressed=true]{background:#3D71D9;border-color:#3D71D9;color:#fff}
@@ -99,7 +100,7 @@ const nprob=s=>s.streams.filter(x=>x.problem).length,nign=s=>s.streams.filter(x=
 const grupo=s=>!s.enabled?4:s.status=='offline'?0:nprob(s)?1:s.status=='online'?3:2;
 let ultimoOk=null,ultimoHtml='',tIni=Date.now();
 // relógio + último check + barra que esvazia até a próxima busca (a cada 15 s)
-function relogio(){const h=$('#hr');if(!h)return;h.textContent=hora(new Date());$('#ult').textContent='último check '+(ultimoOk?hora(ultimoOk):'—');$('#barra').style.width=Math.max(0,100-(Date.now()-tIni)/150)+'%'}
+function relogio(){const h=$('#hr');if(!h)return;h.textContent=hora(new Date());$('#ult').innerHTML='<span class="lg">último </span>check '+(ultimoOk?hora(ultimoOk):'—');$('#barra').style.width=Math.max(0,100-(Date.now()-tIni)/150)+'%'}
 setInterval(relogio,250);
 
 function tile(s){
